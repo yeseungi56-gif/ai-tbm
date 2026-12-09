@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>현장 TBM 안전점검</title>
+<meta name="theme-color" content="#FFD400">
+<meta name="description" content="현장 작업자용 TBM 안전점검 — 오늘 날씨·작업중지 판정, 수시·정기 위험성평가, 서명 이력, 안전퀴즈·아차사고 신고">
+<style>
+:root{
+  --y:#FFD400; --y-deep:#E4BB00;
+  --bg:#F4F1E7; --card:#FFFFFF; --fg:#13171C; --muted:#5B636B; --line:#DED8C7;
+  --green:#0E8F4E; --amber:#B87400; --red:#C8181C;
+  --green-bg:#E3F6EB; --amber-bg:#FFF4D8; --red-bg:#FDE8E8;
+  --ink-strong:#0E1116;
+  --r:16px;
+  --sh:0 2px 0 rgba(19,23,28,.16);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0F1318; --card:#1A2027; --fg:#F3EFE3; --muted:#A6AEB6; --line:#2D353E;
+    --green:#3ACE81; --amber:#FFB424; --red:#FF7272;
+    --green-bg:#12291F; --amber-bg:#2C2312; --red-bg:#2C1618;
+    --ink-strong:#F3EFE3;
+    --sh:0 2px 0 rgba(0,0,0,.55);
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--fg);
+  font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  font-size:18px;line-height:1.5;-webkit-font-smoothing:antialiased;
+  padding-bottom:calc(88px + env(safe-area-inset-bottom));
+}
+h1,h2,h3{margin:0;font-family:"Black Han Sans",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:900;letter-spacing:-.03em;line-height:1.25}
+b{font-weight:900}
+button,input,textarea,select{font-family:inherit}
+img{max-width:100%;display:block}
+
+/* ---------- header ---------- */
+.top{position:sticky;top:0;z-index:30;background:var(--card);border-bottom:1px solid var(--line);
+  padding:calc(env(safe-area-inset-top) + 8px) 14px 9px;display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.logo{font-size:30px;line-height:1}
+.brand .t1{font-size:20px;font-weight:900;letter-spacing:-.04em;white-space:nowrap}
+.brand .t2{font-size:13px;color:var(--muted);font-weight:700;white-space:nowrap}
+.chip{margin-left:auto;font:inherit;font-size:15px;font-weight:900;padding:9px 13px;border-radius:999px;
+  border:2px solid var(--line);background:var(--bg);color:var(--muted);white-space:nowrap;cursor:pointer}
+.chip.green{background:var(--green-bg);border-color:var(--green);color:var(--green)}
+.chip.amber{background:var(--amber-bg);border-color:var(--amber);color:var(--amber)}
+.chip.red{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+.tape{height:9px;background:repeating-linear-gradient(45deg,var(--y) 0 13px,#13171C 13px 26px)}
+
+/* ---------- layout ---------- */
+.wrap{max-width:660px;margin:0 auto;padding:10px 13px 30px}
+.tab{display:none}
+.tab.active{display:block}
+.sec{display:flex;align-items:center;gap:9px;margin:16px 0 11px}
+.sec .num{display:inline-flex;width:32px;height:32px;flex:0 0 auto;align-items:center;justify-content:center;
+  background:var(--y);color:#111;border-radius:10px;font-weight:900;font-size:18px}
+.sec h2{font-size:24px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:14px;margin:12px 0}
+.card-h{font-size:16px;font-weight:900;color:var(--muted);letter-spacing:-.01em;margin-bottom:10px}
+.hint{font-size:15px;color:var(--muted);margin:8px 2px 0;line-height:1.45}
+.foot{font-size:13px;color:var(--muted);margin:18px 2px 0;line-height:1.5}
+
+/* ---------- buttons ---------- */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:60px;
+  border-radius:var(--r);border:2px solid var(--line);background:var(--card);color:var(--fg);
+  font-size:20px;font-weight:900;letter-spacing:-.03em;padding:12px 14px;margin:8px 0 0;cursor:pointer;
+  box-shadow:var(--sh);transition:transform .06s,filter .15s;text-align:center}
+.btn:active{transform:translateY(2px);box-shadow:none;filter:brightness(.97)}
+.btn-xl{min-height:74px;font-size:22px;line-height:1.25}
+.btn-sm{min-height:50px;font-size:17px;font-weight:800}
+.btn-primary{background:var(--y);border-color:#111;color:#141414}
+.btn-kakao{background:#FEE500;color:#191600;border-color:#191600}
+.btn-dark{background:var(--ink-strong);color:var(--bg);border-color:var(--ink-strong)}
+.btn-line{background:transparent}
+.btn[disabled]{opacity:.45;box-shadow:none;cursor:default}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row2 .btn{margin:0}
+
+/* ---------- inputs ---------- */
+.fl{display:block;font-size:15px;font-weight:900;color:var(--muted);margin:14px 0 6px}
+.fl:first-child{margin-top:0}
+.inp{width:100%;min-height:58px;border:2px solid var(--line);border-radius:13px;background:var(--bg);
+  color:var(--fg);font-size:19px;font-weight:700;padding:12px 14px;outline:none}
+.inp:focus{border-color:var(--y-deep);box-shadow:0 0 0 3px rgba(255,212,0,.28)}
+textarea.inp{min-height:110px;line-height:1.45;resize:vertical}
+.photobtn{display:flex;align-items:center;justify-content:center;min-height:58px;border:2px dashed var(--line);
+  border-radius:13px;background:var(--bg);font-size:18px;font-weight:900;color:var(--fg);cursor:pointer;text-align:center;padding:10px}
+.inp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* ---------- weather ---------- */
+.city-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.city{min-height:52px;font-size:16px;font-weight:900;border-radius:12px;border:2px solid var(--line);
+  background:var(--bg);color:var(--fg);cursor:pointer;padding:6px 4px;letter-spacing:-.03em}
+.city.on{background:var(--y);border-color:#111;color:#141414}
+.verdict{border-radius:20px;padding:16px 14px;border:3px solid;text-align:center;margin:12px 0}
+.verdict .v-emoji{font-size:44px;line-height:1}
+.verdict .v-title{font-size:30px;font-weight:900;letter-spacing:-.04em;margin-top:2px}
+.verdict .v-sub{font-size:16px;font-weight:800;margin-top:6px;opacity:.95}
+.verdict.green{background:var(--green-bg);border-color:var(--green);color:var(--green)}
+.verdict.amber{background:var(--amber-bg);border-color:var(--amber);color:var(--amber)}
+.verdict.red{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+.verdict.idle{background:var(--card);border-color:var(--line);color:var(--muted)}
+.verdict.idle .v-title{font-size:24px;color:var(--fg)}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0}
+.metric{background:var(--card);border:2px solid var(--line);border-radius:13px;padding:9px 4px;text-align:center}
+.metric .k{font-size:12.5px;font-weight:900;color:var(--muted);letter-spacing:-.02em}
+.metric .v{font-size:21px;font-weight:900;letter-spacing:-.04em;margin-top:1px}
+.metric .v small{font-size:12px;font-weight:800;margin-left:1px}
+.reasons{margin:0;padding:0;list-style:none}
+.reasons li{display:flex;gap:8px;align-items:flex-start;font-size:17px;font-weight:800;padding:9px 0;border-bottom:1px dashed var(--line);line-height:1.4}
+.reasons li:last-child{border-bottom:0}
+.reasons .dot{flex:0 0 auto;font-size:17px;line-height:1.35}
+.reasons li.g{color:var(--green)} .reasons li.a{color:var(--amber)} .reasons li.r{color:var(--red)}
+.tips{margin:0;padding-left:0;list-style:none;counter-reset:t}
+.tips li{counter-increment:t;position:relative;padding:10px 0 10px 40px;font-size:17.5px;font-weight:700;line-height:1.42;border-bottom:1px dashed var(--line)}
+.tips li:last-child{border-bottom:0}
+.tips li::before{content:counter(t);position:absolute;left:0;top:9px;width:29px;height:29px;border-radius:9px;
+  background:var(--y);color:#111;font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center}
+.stale{background:var(--amber-bg);border:2px solid var(--amber);color:var(--amber);font-weight:900;font-size:15px;
+  border-radius:12px;padding:10px 12px;margin-bottom:10px}
+
+/* ---------- schedule / process ---------- */
+.proc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.proc{min-height:62px;font-size:17px;font-weight:900;border-radius:13px;border:2px solid var(--line);
+  background:var(--bg);color:var(--fg);cursor:pointer;padding:8px;letter-spacing:-.03em;line-height:1.25}
+.proc.on{background:var(--y);border-color:#111;color:#141414}
+.proc small{display:block;font-size:12px;font-weight:800;color:var(--muted);margin-top:2px}
+.proc.on small{color:#3a3200}
+.todayjob{border:2px solid var(--y);background:var(--card);border-radius:14px;padding:12px;margin:8px 0}
+.todayjob .tj-h{font-size:13px;font-weight:900;color:var(--amber);letter-spacing:.02em}
+.todayjob .tj-t{font-size:20px;font-weight:900;letter-spacing:-.03em;margin-top:2px}
+.todayjob .tj-m{font-size:15px;color:var(--muted);font-weight:700;margin-top:3px}
+.mini-list{font-size:15px;color:var(--muted);font-weight:700;line-height:1.7}
+details.paste>summary{cursor:pointer;font-size:16px;font-weight:900;color:var(--muted);padding:10px 0;list-style:none}
+details.paste>summary::-webkit-details-marker{display:none}
+details.paste>summary::before{content:"▸ ";color:var(--y-deep)}
+details.paste[open]>summary::before{content:"▾ "}
+.bar{height:14px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0 4px}
+.bar>i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .25s}
+.bar-lbl{display:flex;justify-content:space-between;font-size:15px;font-weight:900;color:var(--muted)}
+
+/* ---------- checklist ---------- */
+.chk-item{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px dashed var(--line)}
+.chk-item:last-child{border-bottom:0}
+.chk-txt{flex:1;min-width:0}
+.chk-h{font-size:16.5px;font-weight:800;line-height:1.35;letter-spacing:-.02em}
+.chk-a{font-size:14.5px;color:var(--muted);font-weight:700;line-height:1.4;margin-top:3px}
+.chk{flex:0 0 auto;min-width:92px;min-height:54px;border-radius:13px;border:2px solid var(--line);background:var(--bg);
+  color:var(--muted);font-size:15px;font-weight:900;cursor:pointer;padding:6px;letter-spacing:-.03em}
+.chk.on{background:var(--green);border-color:var(--green);color:#fff}
+.chk-del{flex:0 0 auto;width:34px;height:34px;border-radius:9px;border:2px solid var(--line);background:var(--card);
+  color:var(--muted);font-size:15px;font-weight:900;cursor:pointer}
+
+/* ---------- regular assessment ---------- */
+.reg{border:2px solid var(--line);border-radius:14px;padding:11px;margin:9px 0;background:var(--card)}
+.reg.done{border-color:var(--green);background:var(--green-bg)}
+.reg-h{font-size:16.5px;font-weight:900;line-height:1.35;letter-spacing:-.02em}
+.reg-a{font-size:15px;font-weight:700;color:var(--muted);line-height:1.4;margin-top:3px}
+.reg-meta{font-size:13.5px;font-weight:800;color:var(--muted);margin-top:5px;display:flex;gap:8px;flex-wrap:wrap}
+.reg-btns{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.pill{font-size:14px;font-weight:900;border-radius:99px;padding:9px 12px;border:2px solid var(--line);
+  background:var(--bg);color:var(--muted);cursor:pointer;min-height:44px}
+.pill.on{background:var(--green);border-color:var(--green);color:#fff}
+.pill.ghost{background:transparent}
+.thumb{width:74px;height:74px;object-fit:cover;border-radius:10px;border:2px solid var(--line);margin-top:8px}
+
+/* ---------- signature ---------- */
+.sigbox{border:3px dashed var(--line);border-radius:14px;background:#fff;overflow:hidden}
+#sig{display:block;width:100%;height:210px;touch-action:none;cursor:crosshair}
+.prev{width:100%;max-height:240px;object-fit:cover;border-radius:12px;border:2px solid var(--line);margin-top:8px}
+
+/* ---------- logs ---------- */
+.log{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--line);border-radius:14px;padding:10px;
+  background:var(--card);margin:9px 0}
+.log-ph{flex:0 0 auto;width:66px;height:66px;border-radius:11px;background:var(--bg);border:2px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden;color:var(--muted)}
+.log-ph img{width:100%;height:100%;object-fit:cover}
+.log-main{flex:1;min-width:0}
+.log-name{font-size:18px;font-weight:900;letter-spacing:-.03em;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tag{font-size:12.5px;font-weight:900;background:var(--y);color:#141414;border-radius:6px;padding:2px 6px}
+.log-time{font-size:13.5px;color:var(--muted);font-weight:800;margin-top:2px}
+.log-sig{margin-top:5px;background:#fff;border:1px solid var(--line);border-radius:7px;padding:2px;width:120px}
+.log-sig img{height:36px;width:auto;max-width:100%}
+.log-del{flex:0 0 auto;width:32px;height:32px;border-radius:9px;border:2px solid var(--line);background:var(--bg);
+  color:var(--muted);font-weight:900;cursor:pointer}
+.empty{text-align:center;color:var(--muted);font-size:16px;font-weight:800;padding:22px 10px;line-height:1.5}
+
+/* ---------- quiz ---------- */
+.q{border-top:2px solid var(--line);padding-top:13px;margin-top:13px}
+.q:first-of-type{border-top:0;padding-top:0;margin-top:4px}
+.q-t{font-size:18.5px;font-weight:900;letter-spacing:-.02em;line-height:1.38;display:flex;gap:7px}
+.q-n{flex:0 0 auto;color:var(--y-deep);font-weight:900}
+.choice{display:flex;width:100%;text-align:left;align-items:center;gap:9px;min-height:58px;border-radius:13px;
+  border:2px solid var(--line);background:var(--bg);color:var(--fg);font-size:17px;font-weight:800;padding:11px 13px;
+  margin:7px 0 0;cursor:pointer;letter-spacing:-.02em;line-height:1.3}
+.choice .mk{flex:0 0 auto;width:26px;height:26px;border-radius:8px;background:var(--card);border:2px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:var(--muted)}
+.choice.ok{border-color:var(--green);background:var(--green-bg);color:var(--green)}
+.choice.ok .mk{background:var(--green);border-color:var(--green);color:#fff}
+.choice.ng{border-color:var(--red);background:var(--red-bg);color:var(--red)}
+.choice.ng .mk{background:var(--red);border-color:var(--red);color:#fff}
+.choice[disabled]{cursor:default;opacity:.85}
+.q-fb{font-size:15px;font-weight:800;line-height:1.45;margin-top:9px;padding:10px 12px;border-radius:11px;
+  background:var(--green-bg);color:var(--green);border:2px solid var(--green)}
+.q-fb.ng{background:var(--red-bg);color:var(--red);border-color:var(--red)}
+.score{display:flex;justify-content:space-between;font-size:17px;font-weight:900;margin-top:12px;
+  border-top:2px solid var(--line);padding-top:11px}
+
+/* ---------- ranking ---------- */
+.rk{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px dashed var(--line)}
+.rk:last-child{border-bottom:0}
+.rk .medal{flex:0 0 auto;width:44px;text-align:center;font-size:26px;font-weight:900}
+.rk .medal span{font-size:15px;color:var(--muted)}
+.rk-main{flex:1;min-width:0}
+.rk-name{font-size:18px;font-weight:900;letter-spacing:-.03em;display:flex;gap:6px;align-items:center}
+.rk-sub{font-size:13px;font-weight:800;color:var(--muted);margin-top:2px}
+.rk-pt{flex:0 0 auto;text-align:right}
+.rk-pt b{font-size:22px;font-weight:900;letter-spacing:-.04em}
+.rk-pt i{font-style:normal;font-size:12px;color:var(--muted);font-weight:900;margin-left:1px}
+.rk-bar{height:7px;border-radius:9px;background:var(--line);margin-top:5px;overflow:hidden}
+.rk-bar>i{display:block;height:100%;background:var(--y-deep);border-radius:9px}
+.me{background:linear-gradient(90deg,rgba(255,212,0,.20),rgba(255,212,0,0));border-radius:10px;padding-left:8px;margin-left:-8px;padding-right:6px}
+
+/* ---------- kakao summary ---------- */
+pre.sum{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:2px dashed var(--line);border-radius:12px;
+  padding:12px;font-size:15px;line-height:1.55;font-weight:700;margin:0 0 10px;font-family:inherit}
+
+/* ---------- sheet / toast ---------- */
+.sheet-wrap{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;justify-content:flex-end}
+.sheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.sheet{position:relative;background:var(--card);border-radius:22px 22px 0 0;max-height:88vh;display:flex;flex-direction:column;
+  box-shadow:0 -8px 30px rgba(0,0,0,.3);padding-bottom:env(safe-area-inset-bottom)}
+.sheet-h{display:flex;align-items:center;gap:10px;padding:16px 16px 10px;border-bottom:1px solid var(--line)}
+.sheet-h h3{font-size:20px;flex:1;min-width:0}
+.sheet-x{width:40px;height:40px;border-radius:11px;border:2px solid var(--line);background:var(--bg);color:var(--fg);
+  font-size:17px;font-weight:900;cursor:pointer;flex:0 0 auto}
+.sheet-b{padding:14px 16px 26px;overflow:auto;-webkit-overflow-scrolling:touch}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom));z-index:120;
+  background:#13171C;color:#fff;font-size:16.5px;font-weight:900;padding:13px 20px;border-radius:14px;max-width:88vw;
+  text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.35);line-height:1.4}
+.toast.ok{background:#0E8F4E}.toast.ng{background:#C8181C}
+#dbg{position:fixed;top:0;left:0;right:0;z-index:200;background:#C8181C;color:#fff;font:12px/1.4 monospace;padding:8px;white-space:pre-wrap}
+
+/* ---------- nav ---------- */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);
+  background:var(--card);border-top:3px solid var(--y);padding-bottom:env(safe-area-inset-bottom);
+  box-shadow:0 -4px 18px rgba(0,0,0,.10)}
+nav.tabs button{background:none;border:0;color:var(--muted);padding:7px 2px 9px;display:flex;flex-direction:column;
+  align-items:center;gap:1px;min-height:66px;font-size:14px;font-weight:900;letter-spacing:-.03em;cursor:pointer}
+nav.tabs .ico{font-size:24px;line-height:1.15}
+nav.tabs button.active{color:var(--fg);box-shadow:inset 0 4px 0 var(--y)}
+@media (min-width:720px){ .wrap{padding-left:20px;padding-right:20px} }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">🦺</span>
+    <div>
+      <div class="t1">현장 TBM 안전</div>
+      <div class="t2" id="todayLabel">오늘</div>
+    </div>
+  </div>
+  <button class="chip" id="statusChip" data-act="go1">점검 전</button>
+</header>
+<div class="tape"></div>
+
+<main class="wrap">
+  <!-- ========== TAB 1 ========== -->
+  <section id="tab1" class="tab active">
+    <div class="sec"><span class="num">1</span><h2>오늘 날씨 · 작업중지</h2></div>
+    <button class="btn btn-primary btn-xl" id="btnGeo">📍 내 위치로 오늘 날씨 · 작업중지 점검</button>
+    <p class="hint">버튼을 누르면 위치를 확인해서 <b>오늘 작업 가능 여부</b>를 바로 알려드립니다.</p>
+    <div class="card">
+      <div class="card-h">GPS가 안 되면 지역을 고르세요</div>
+      <div class="city-grid" id="cityGrid"></div>
+    </div>
+    <div id="wx"></div>
+    <div id="summaryCard"></div>
+    <p class="foot">※ 이 앱은 참고용입니다. 최종 작업중지 결정은 현장 안전관리자와 사업장 안전기준에 따르세요.</p>
+  </section>
+
+  <!-- ========== TAB 2 ========== -->
+  <section id="tab2" class="tab">
+    <div class="sec"><span class="num">2</span><h2>공정 · 위험성평가</h2></div>
+    <div id="procTop"></div>
+
+    <div class="card">
+      <div class="card-h">공정표 올리기 (관리자)</div>
+      <button class="btn btn-sm" id="btnSample">📄 샘플 공정표 불러오기</button>
+      <label class="btn btn-sm" for="fileSched">📎 공정표 파일 올리기 (.csv · .txt · .json)</label>
+      <input type="file" id="fileSched" accept=".csv,.txt,.json,text/csv,text/plain,application/json" hidden>
+      <details class="paste">
+        <summary>✍️ 공정표 글자로 붙여넣기</summary>
+        <textarea class="inp" id="schedText" rows="5" placeholder="날짜,공정,세부작업,위치&#10;2026-12-10,비계/고소작업,외벽 비계 해체,A동 3층"></textarea>
+        <button class="btn btn-sm" id="btnPaste">이 내용으로 공정표 만들기</button>
+      </details>
+      <div id="schedInfo"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">오늘 공정 직접 고르기</div>
+      <div class="proc-grid" id="procGrid"></div>
+    </div>
+
+    <div id="checkWrap"></div>
+    <div id="regWrap"></div>
+  </section>
+
+  <!-- ========== TAB 3 ========== -->
+  <section id="tab3" class="tab">
+    <div class="sec"><span class="num">3</span><h2>서명 · 사진 이력</h2></div>
+    <div class="card">
+      <label class="fl" for="signName">이름</label>
+      <input class="inp" id="signName" type="text" autocomplete="name" placeholder="예: 김철수">
+      <label class="fl" for="signTeam">소속 · 직종</label>
+      <input class="inp" id="signTeam" type="text" placeholder="예: 형틀반 / 철근공">
+      <label class="fl">현장 사진</label>
+      <label class="photobtn" for="signPhoto">📷 사진 찍기 / 앨범에서 고르기</label>
+      <input type="file" id="signPhoto" accept="image/*" capture="environment" hidden>
+      <div id="signPhotoPrev"></div>
+      <label class="fl">손가락으로 서명</label>
+      <div class="sigbox"><canvas id="sig"></canvas></div>
+      <button class="btn btn-sm btn-line" id="btnClearSig">↺ 다시 쓰기</button>
+      <button class="btn btn-primary btn-xl" id="btnSign">✅ TBM 확인 서명 제출 (+20점)</button>
+    </div>
+    <div id="logWrap"></div>
+  </section>
+
+  <!-- ========== TAB 4 ========== -->
+  <section id="tab4" class="tab">
+    <div class="sec"><span class="num">4</span><h2>퀴즈 · 아차사고 · 랭킹</h2></div>
+    <div id="quizWrap"></div>
+    <div id="reportWrap"></div>
+    <div id="rankWrap"></div>
+    <div class="card" style="text-align:center">
+      <div class="card-h" style="text-align:left">💬 카톡 오픈채팅방 공유</div>
+      <button class="btn btn-kakao" data-act="copy">💬 카톡용 TBM 요약 복사</button>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button class="tabbtn active" data-tab="1"><span class="ico">🌦️</span><span>1 날씨</span></button>
+  <button class="tabbtn" data-tab="2"><span class="ico">🏗️</span><span>2 공정</span></button>
+  <button class="tabbtn" data-tab="3"><span class="ico">✍️</span><span>3 서명</span></button>
+  <button class="tabbtn" data-tab="4"><span class="ico">🏆</span><span>4 퀴즈</span></button>
+</nav>
+
+<script>
+(function(){
+"use strict";
+
+/* ================= error overlay (only with ?debug) ================= */
+var DEBUG = location.search.indexOf('debug') >= 0;
+if (DEBUG) {
+  window.addEventListener('error', function(e){
+    var d = document.getElementById('dbg') || document.body.appendChild(Object.assign(document.createElement('div'),{id:'dbg'}));
+    d.textContent = 'ERR: ' + (e.message || '') + ' @' + (e.filename||'') + ':' + (e.lineno||'');
+  });
+  window.addEventListener('unhandledrejection', function(e){
+    var d = document.getElementById('dbg') || document.body.appendChild(Object.assign(document.createElement('div'),{id:'dbg'}));
+    d.textContent = 'REJ: ' + (e.reason && (e.reason.message || e.reason));
+  });
+}
+
+/* ================= tiny helpers ================= */
+function $(s, r){ return (r||document).querySelector(s); }
+function $$(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function pad(n){ return (n<10?'0':'')+n; }
+function todayKey(d){ d = d || new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function WD(d){ return ['일','월','화','수','목','금','토'][d.getDay()]; }
+function dayLabel(d){ d = d || new Date(); return (d.getMonth()+1)+'월 '+d.getDate()+'일 ('+WD(d)+')'; }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function num(v, d){ return (typeof v === 'number' && isFinite(v)) ? v : d; }
+
+var store = {
+  get: function(k, d){ try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } },
+  set: function(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } }
+};
+
+var toastTimer = null;
+function toast(msg, kind){
+  var t = $('.toast');
+  if (!t){ t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg;
+  t.className = 'toast' + (kind ? ' ' + kind : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ if (t && t.parentNode) t.parentNode.removeChild(t); }, 2600);
+}
+
+/* ================= static data ================= */
+var CITIES = [
+  {k:'yeouido', name:'서울 여의도', lat:37.5219, lon:126.9245},
+  {k:'gangnam', name:'서울 강남', lat:37.4979, lon:127.0276},
+  {k:'incheon', name:'인천', lat:37.4563, lon:126.7052},
+  {k:'suwon',   name:'수원', lat:37.2636, lon:127.0286},
+  {k:'seongnam',name:'성남', lat:37.4200, lon:127.1265},
+  {k:'goyang',  name:'고양·일산', lat:37.6584, lon:126.8320},
+  {k:'busan',   name:'부산', lat:35.1796, lon:129.0756},
+  {k:'daegu',   name:'대구', lat:35.8714, lon:128.6014},
+  {k:'daejeon', name:'대전', lat:36.3504, lon:127.3845},
+  {k:'gwangju', name:'광주', lat:35.1595, lon:126.8526},
+  {k:'ulsan',   name:'울산', lat:35.5384, lon:129.3114},
+  {k:'changwon',name:'창원', lat:35.2280, lon:128.6811},
+  {k:'jeonju',  name:'전주', lat:35.8242, lon:127.1480},
+  {k:'cheongju',name:'청주', lat:36.6424, lon:127.4890},
+  {k:'chuncheon',name:'춘천', lat:37.8813, lon:127.7298},
+  {k:'pohang',  name:'포항', lat:36.0190, lon:129.3435},
+  {k:'jeju',    name:'제주', lat:33.4996, lon:126.5312},
+  {k:'mokpo',   name:'목포', lat:34.8118, lon:126.3922}
+];
+
+var WMO = {
+  0:{t:'맑음', i:'☀️'}, 1:{t:'대체로 맑음', i:'🌤️'}, 2:{t:'구름 조금', i:'⛅'}, 3:{t:'흐림', i:'☁️'},
+  45:{t:'안개', i:'🌫️'}, 48:{t:'안개', i:'🌫️'},
+  51:{t:'약한 이슬비', i:'🌦️'}, 53:{t:'이슬비', i:'🌦️'}, 55:{t:'강한 이슬비', i:'🌧️'},
+  56:{t:'어는 이슬비', i:'🌧️'}, 57:{t:'어는 이슬비', i:'🌧️'},
+  61:{t:'약한 비', i:'🌦️'}, 63:{t:'비', i:'🌧️'}, 65:{t:'강한 비', i:'🌧️'},
+  66:{t:'어는 비', i:'🌧️'}, 67:{t:'어는 비', i:'🌧️'},
+  71:{t:'약한 눈', i:'🌨️'}, 73:{t:'눈', i:'🌨️'}, 75:{t:'많은 눈', i:'❄️'}, 77:{t:'눈싸라기', i:'🌨️'},
+  80:{t:'소나기', i:'🌦️'}, 81:{t:'소나기', i:'🌧️'}, 82:{t:'강한 소나기', i:'⛈️'},
+  85:{t:'눈 소나기', i:'🌨️'}, 86:{t:'눈 소나기', i:'❄️'},
+  95:{t:'뇌우', i:'⛈️'}, 96:{t:'뇌우·우박', i:'⛈️'}, 99:{t:'뇌우·우박', i:'⛈️'}
+};
+
+var PROC_ORDER = ['scaffold','earth','crane','fire','elec','paint'];
+var PACKS = {
+  scaffold:{ name:'비계 · 고소작업', emoji:'🪜',
+    tip:'고소작업 전 발판·난간·안전대 걸이 지점(어깨 위)을 확인하고 2인 1조로 작업',
+    items:[
+      {id:'sc1', h:'비계 작업발판·난간 파손, 설치 상태 불량', a:'작업 전 발판 고정과 난간(상부 0.9m) 확인, 불량 시 즉시 보수 후 작업'},
+      {id:'sc2', h:'안전대 미착용·걸이 미실시로 추락', a:'안전대 착용 후 어깨 위 지지점에 걸이, 이동 중에도 해제 금지'},
+      {id:'sc3', h:'공구·자재 낙하로 하부 작업자 부상', a:'공구 끈·자재 결속, 하부 출입통제선과 낙하물 방지망 설치'},
+      {id:'sc4', h:'강풍 시 비계 흔들림·전도', a:'풍속 10m/s 이상이면 작업 중지, 벽이음·교차부 상태 점검'},
+      {id:'sc5', h:'고소작업대 안전장치 미작동', a:'과상승 방지장치·아웃트리거 확인, 탑승자 안전대 걸이'}
+    ]},
+  earth:{ name:'굴착 · 토공', emoji:'⛏️',
+    tip:'굴착 전 매설물 도면 확인, 사면 구배 유지와 출입금지선 설치',
+    items:[
+      {id:'ea1', h:'비 온 뒤 사면 붕괴·토사 유실', a:'사면 구배·흙막이 지지 상태 점검, 강우 후 재점검 및 배수로 정비'},
+      {id:'ea2', h:'매설물(가스·전력·수도) 파손', a:'굴착 전 매설물 도면 확인과 탐지, 매설물 근처는 수작업 굴착'},
+      {id:'ea3', h:'굴착기와 작업자 접촉', a:'유도자 배치, 장비 후진·회전 시 신호수 확인, 장비 반경 출입금지'},
+      {id:'ea4', h:'굴착기 상부 토사 낙하', a:'상부 토사 제거와 낙하 방지 조치 후 작업'},
+      {id:'ea5', h:'인접 구조물 침하·균열', a:'계측(침하·균열) 실시와 이상 시 작업중지, 출입통제'}
+    ]},
+  crane:{ name:'크레인 · 양중', emoji:'🏗️',
+    tip:'양중 전 정격하중·슬링 점검, 하부 출입통제와 단일 신호수 운용',
+    items:[
+      {id:'cr1', h:'와이어·슬링 파손으로 인양물 낙하', a:'사용 전 점검, 폐기 기준 초과품 즉시 교체, 정격하중 이하만 양중'},
+      {id:'cr2', h:'인양물 결속 불량·낙하', a:'결속 상태 2회 확인, 하부 출입통제와 유도 로프 사용'},
+      {id:'cr3', h:'신호 불일치·오조작', a:'단일 신호수 지정, 무전기 채널 통일, 지정 수신호만 사용'},
+      {id:'cr4', h:'강풍 시 전도·흔들림', a:'풍속 10m/s 이상 시 양중 중지, 15m/s 이상이면 작업중지 검토'},
+      {id:'cr5', h:'작업반경 내 근로자 접근', a:'작업반경 출입금지선 설치, 접근 시 즉시 양중 중지'}
+    ]},
+  fire:{ name:'용접 · 화기', emoji:'🔥',
+    tip:'화기작업 허가 후 가연물 제거·소화기·화재감시자 배치',
+    items:[
+      {id:'fi1', h:'불티로 인한 화재', a:'가연물 제거·방화포 설치, 소화기와 화재감시자 배치'},
+      {id:'fi2', h:'가스 용기 전도·가스 누출', a:'세워서 고정, 호스·밸브 점검, 역화방지기 설치'},
+      {id:'fi3', h:'유해가스·분진 흡입', a:'국소배기·송풍기 가동, 방진·방독마스크 착용'},
+      {id:'fi4', h:'용접기 감전', a:'홀더 절연 상태·누전차단기 확인, 건조한 절연장갑 착용'},
+      {id:'fi5', h:'화기작업허가 없이 작업', a:'작업 전 허가서 발급과 주변 점검, 감시자 없으면 작업 금지'}
+    ]},
+  elec:{ name:'전기 · 배선', emoji:'⚡',
+    tip:'검전·정전 확인 후 절연장갑 착용, 누전차단기 시험',
+    items:[
+      {id:'el1', h:'충전부 접촉 감전', a:'검전기로 정전 확인 후 작업, 절연장갑·절연공구 사용'},
+      {id:'el2', h:'누전·합선', a:'누전차단기 시험, 임시배선 규격·피복 상태 준수'},
+      {id:'el3', h:'젖은 손·빗물 접촉', a:'우천 시 전기작업 중지, 분전함 방수·잠금 조치'},
+      {id:'el4', h:'이동전선 피복 손상', a:'사용 전 피복 점검, 손상된 전선 즉시 교체'},
+      {id:'el5', h:'접지 불량', a:'접지 상태 확인, 분전함 잠금과 접근 통제'}
+    ]},
+  paint:{ name:'도장 · 밀폐공간', emoji:'🛢️',
+    tip:'밀폐공간은 산소농도 측정(18~23.5%)·환기 후 입장, 외부 감시인 배치',
+    items:[
+      {id:'pa1', h:'유기용제 중독', a:'환기·국소배기 가동, 유기용제용 마스크 착용'},
+      {id:'pa2', h:'도료 화재·폭발', a:'화기 엄금, 정전기 방지 접지, 소화기 비치'},
+      {id:'pa3', h:'밀폐공간 산소결핍·유해가스', a:'산소농도 측정(18~23.5%)·환기 후 입장, 외부 감시인 배치'},
+      {id:'pa4', h:'고소 도장 작업 중 추락', a:'작업발판·난간 확인, 안전대 착용과 걸이'},
+      {id:'pa5', h:'폐도료·용제 처리 부적정', a:'지정 용기 수거, 하수·토양 유입 금지'}
+    ]}
+};
+
+var REG_DEFAULT = [
+  {id:'rg1', h:'3층 개구부 안전난간 일부 미설치', a:'개구부 덮개·난간 즉시 설치', who:'안전관리자', status:'open'},
+  {id:'rg2', h:'굴착기 후진 경보음 작동 불량', a:'경보음·후방카메라 수리, 유도자 배치', who:'장비반장', status:'open'},
+  {id:'rg3', h:'작업자 안전대 미착용 사례 발생', a:'TBM 시 안전대 착용 확인·서명 받기', who:'팀장', status:'done'},
+  {id:'rg4', h:'자재 적재 높이 초과로 낙하 위험', a:'적재 높이 1.5m 이하 유지, 결속 상태 점검', who:'자재반', status:'open'},
+  {id:'rg5', h:'분전함 임시배선 정리 미흡', a:'케이블 정리, 누전차단기 점검', who:'전기반', status:'done'}
+];
+
+var QUIZ = [
+  {id:1, q:'안전모를 쓸 때 반드시 해야 하는 것은?', c:['턱끈을 조여 머리에 고정한다','앞면을 뒤로 돌려 쓴다','모자 위에 그냥 얹는다','더울 때는 벗고 작업한다'], a:0,
+   why:'턱끈을 조이지 않으면 넘어지거나 부딪힐 때 안전모가 벗겨져 머리를 보호하지 못합니다.'},
+  {id:2, q:'고소작업에서 안전대(하네스)를 거는 곳으로 가장 알맞은 곳은?', c:['어깨보다 위에 있는 단단한 구조물','발밑의 배관','작업발판 난간 아래','지상의 이동식 말뚝'], a:0,
+   why:'걸이 지점은 어깨 위에 있어야 추락거리가 줄고, 추락 후 매달렸을 때 충격을 견딜 수 있습니다.'},
+  {id:3, q:'사다리 작업에서 지켜야 하는 4:1 법칙은?', c:['높이 4m면 밑변은 1m','높이 1m면 밑변은 4m','사다리 4개를 겹쳐 쓴다','4명이 함께 오른다'], a:0,
+   why:'사다리 높이의 1/4 이상 밑변을 벌려 세워야 미끄러지거나 뒤로 넘어지지 않습니다.'},
+  {id:4, q:'크레인 양중작업에서 신호수가 없을 때 운전원이 할 일은?', c:['작업을 멈추고 신호수를 부른다','소리를 듣고 대충 조작한다','작업자가 손짓하면 그대로 따른다','혼자 천천히 인양한다'], a:0,
+   why:'단일 신호수 없이 양중하면 신호가 엇갈려 인양물 낙하나 협착 사고가 납니다.'},
+  {id:5, q:'굴착 사면 붕괴 위험이 가장 커지는 때는?', c:['비가 온 뒤 또는 장비 진동이 계속될 때','맑은 날 아침','흙이 마르고 단단할 때','작업이 끝난 뒤'], a:0,
+   why:'강우는 토사 무게를 늘리고 사면을 약화시키며, 진동은 균열을 키웁니다. 작업 전·강우 후 재점검이 필요합니다.'},
+  {id:6, q:'용접·화기작업 전 반드시 해야 할 것은?', c:['가연물 제거, 소화기와 화재감시자 배치','물을 뿌리고 바로 시작','창문만 닫고 작업','용접기만 켜면 된다'], a:0,
+   why:'불티는 10m 이상 튀어 화재를 냅니다. 허가서 발급과 방화포·소화기·감시자 배치가 기본입니다.'},
+  {id:7, q:'밀폐공간에 들어가기 전 확인해야 할 산소농도는?', c:['18 ~ 23.5%','10 ~ 15%','25 ~ 30%','산소농도는 상관없다'], a:0,
+   why:'산소농도가 18% 미만이면 산소결핍, 23.5%를 넘으면 화재·폭발 위험이 커집니다. 측정 후 환기하고 입장합니다.'},
+  {id:8, q:'아차사고(Near Miss) 신고제의 목적은?', c:['사고로 이어지기 전에 위험요인을 찾아 미리 고친다','벌을 주기 위해 기록한다','사고 난 사람만 보고한다','통계를 예쁘게 만들기 위해서다'], a:0,
+   why:'아차사고는 "하마터면 큰일 날 뻔한 일"입니다. 신고를 모아 원인을 없애면 같은 사고를 막을 수 있습니다.'},
+  {id:9, q:'폭염에 온열질환을 막는 가장 좋은 방법은?', c:['2시간마다 그늘에서 쉬고 물을 마신다','참고 일을 더 빨리 끝낸다','커피를 자주 마신다','마스크를 두 겹 쓴다'], a:0,
+   why:'규칙적인 휴식과 수분·염분 보충이 기본입니다. 어지럼·두통이 있으면 즉시 작업을 멈추고 시원한 곳으로 옮깁니다.'},
+  {id:10, q:'중량물을 바닥에 내려놓을 때 굴러떨어짐을 막으려면?', c:['고임목(쐐기)으로 고정한다','그냥 내려놓는다','줄로 위에서만 묶는다','사람이 손으로 잡고 있는다'], a:0,
+   why:'원형·장척 중량물은 고임목으로 고정해야 굴러 떨어져 발등·다리 부상이 생기지 않습니다.'},
+  {id:11, q:'한랭기(겨울) 작업에서 가장 조심해야 할 것은?', c:['발판·통로 결빙으로 인한 미끄럼과 동상','자외선 화상','열사병','모기'], a:0,
+   why:'결빙된 발판과 계단은 추락·미끄럼 사고의 주원인입니다. 제설·제빙과 방한장비가 필요합니다.'},
+  {id:12, q:'작업 통로에 자재를 쌓아둘 때 옳은 것은?', c:['통로와 소화기 앞을 비우고 높이를 낮춘다','통로에 쌓아 두면 편하다','비상구를 막아도 된다','높이 3m까지 쌓아도 된다'], a:0,
+   why:'통로·비상구가 막히면 대피가 늦고, 높게 쌓은 자재는 무너져 부상을 입힙니다.'},
+  {id:13, q:'분진이 심한 작업에서 올바른 마스크 사용법은?', c:['얼굴에 밀착되게 쓰고 코·입을 완전히 덮는다','턱에 걸쳐 놓는다','한 번 쓰면 세탁해서 계속 쓴다','수염 위에 느슨하게 쓴다'], a:0,
+   why:'밀착되지 않은 마스크는 분진을 그대로 통과시킵니다. 수염이 있으면 밀착이 어려워 다른 보호구를 검토해야 합니다.'},
+  {id:14, q:'전기 작업 전 감전을 막기 위한 첫 단계는?', c:['검전기로 정전(전원 차단)을 확인한다','장갑 없이 빨리 만진다','젖은 손으로 스위치를 끈다','다른 사람에게 시킨다'], a:0,
+   why:'전원을 차단했는지 검전기로 확인하는 것이 첫 단계입니다. 확인 없이 만지면 감전됩니다.'},
+  {id:15, q:'TBM(툴박스 미팅)에서 가장 중요한 것은?', c:['오늘 작업의 위험요인과 대책을 서로 확인하고 공유한다','빨리 끝내고 일을 시작한다','서명만 받고 넘어간다','관리자만 말하고 끝낸다'], a:0,
+   why:'TBM은 오늘의 위험을 미리 짚고 작업자 모두가 같은 대책을 알고 시작하는 자리입니다. 확인·서명이 그 증거입니다.'}
+];
+var PROC_TIPS = {};
+PROC_ORDER.forEach(function(k){ PROC_TIPS[k] = PACKS[k].tip; });
+
+/* ================= state ================= */
+var S = {
+  name: store.get('tbm.name', ''),
+  team: store.get('tbm.team', ''),
+  city: store.get('tbm.city', null),
+  weather: store.get('tbm.weather', null),
+  schedule: store.get('tbm.schedule', null),
+  process: store.get('tbm.process', null),
+  regular: store.get('tbm.regular', null),
+  logs: store.get('tbm.logs', []),
+  reports: store.get('tbm.reports', []),
+  quiz: store.get('tbm.quiz.' + todayKey(), null)
+};
+if (!Array.isArray(S.logs)) S.logs = [];
+if (!Array.isArray(S.reports)) S.reports = [];
+if (!Array.isArray(S.regular) || !S.regular.length) S.regular = REG_DEFAULT.map(function(x){ return Object.assign({}, x); });
+
+var pendingPhoto = null;
+var sigDirty = false;
+
+/* ================= tabs ================= */
+function showTab(n){
+  $$('.tab').forEach(function(t){ t.classList.remove('active'); });
+  var el = $('#tab' + n);
+  if (el) el.classList.add('active');
+  $$('.tabbtn').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-tab') === String(n)); });
+  try { sessionStorage.setItem('tbm.tab', String(n)); } catch(e){}
+  window.scrollTo(0, 0);
+  if (String(n) === '3') requestAnimationFrame(ensureSig);
+  if (String(n) === '4') { renderQuiz(); renderRank(); renderReports(); }
+}
+$$('.tabbtn').forEach(function(b){
+  b.addEventListener('click', function(){ showTab(b.getAttribute('data-tab')); });
+});
+
+/* ================= weather ================= */
+function wxQuery(lat, lon){
+  return 'latitude=' + lat + '&longitude=' + lon +
+    '&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,snowfall,weather_code,wind_speed_10m,wind_gusts_10m' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max' +
+    '&timezone=Asia%2FSeoul&forecast_days=2&wind_speed_unit=ms';
+}
+function fetchWeather(lat, lon){
+  var qs = wxQuery(lat, lon);
+  function direct(){
+    return fetch('https://api.open-meteo.com/v1/forecast?' + qs, {cache:'no-store'}).then(function(r){
+      if (!r.ok) throw new Error('날씨 서버 응답 오류 (' + r.status + ')');
+      return r.json();
+    });
+  }
+  // 미니앱 안에서는 인터넷에 직접 나갈 수 없고, 백엔드가 대신 받아 옵니다.
+  // (미니앱은 페이지 첫 스크립트 전에 window.initialData 를 넣어 줍니다.)
+  var inMiniApp = (typeof window.initialData !== 'undefined');
+  if (!inMiniApp) return direct();
+  return fetch('api/weather?' + qs, {cache:'no-store'}).then(function(r){
+    if (!r.ok) throw new Error('날씨 서버 응답 오류 (' + r.status + ')');
+    return r.json();
+  }).then(function(j){
+    if (j && j.current && j.daily) return j;
+    throw new Error('날씨 응답 형식 오류');
+  });
+}
+
+function haversine(a, b, c, d){
+  var R = 6371, toR = Math.PI/180;
+  var dLat = (c-a)*toR, dLon = (d-b)*toR;
+  var x = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(a*toR)*Math.cos(c*toR)*Math.sin(dLon/2)*Math.sin(dLon/2);
+  return 2*R*Math.asin(Math.sqrt(x));
+}
+function nearestCity(lat, lon){
+  var best = null, bd = 1e9;
+  CITIES.forEach(function(c){
+    var d = haversine(lat, lon, c.lat, c.lon);
+    if (d < bd){ bd = d; best = c; }
+  });
+  if (best && bd <= 45) return {label: best.name + ' 인근', city: best};
+  return {label: '현재 위치 (' + lat.toFixed(2) + ', ' + lon.toFixed(2) + ')', city: null};
+}
+function measureWx(lat, lon, label, cityKey){
+  var btn = $('#btnGeo');
+  btn.disabled = true; btn.textContent = '⏳ 날씨 확인 중...';
+  fetchWeather(lat, lon).then(function(j){
+    S.weather = {ts: Date.now(), date: todayKey(), lat: lat, lon: lon, label: label, cityKey: cityKey || null, data: j};
+    store.set('tbm.weather', S.weather);
+    if (cityKey) { S.city = cityKey; store.set('tbm.city', cityKey); }
+    renderWx(); renderCities(); renderSummary(); renderHeader(); renderSchedule();
+    toast('오늘 날씨 점검 완료', 'ok');
+  }).catch(function(e){
+    toast('날씨를 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    if (DEBUG) console.log(e);
+  }).then(function(){
+    btn.disabled = false; btn.textContent = '📍 내 위치로 오늘 날씨 · 작업중지 점검';
+  });
+}
+$('#btnGeo').addEventListener('click', function(){
+  if (!navigator.geolocation){ toast('이 기기에서는 위치를 쓸 수 없습니다. 아래에서 지역을 골라 주세요.'); return; }
+  var btn = $('#btnGeo');
+  btn.disabled = true; btn.textContent = '📍 위치 확인 중...';
+  navigator.geolocation.getCurrentPosition(function(pos){
+    var lat = pos.coords.latitude, lon = pos.coords.longitude;
+    var nc = nearestCity(lat, lon);
+    measureWx(lat, lon, nc.label, nc.city ? nc.city.k : null);
+  }, function(){
+    btn.disabled = false; btn.textContent = '📍 내 위치로 오늘 날씨 · 작업중지 점검';
+    toast('위치를 가져올 수 없습니다. 아래에서 지역을 골라 주세요.');
+    var g = $('#cityGrid'); if (g) g.scrollIntoView({behavior:'smooth', block:'center'});
+  }, {enableHighAccuracy:false, timeout:12000, maximumAge:600000});
+});
+
+function judge(d){
+  var c = (d && d.current) || {}, dl = (d && d.daily) || {};
+  var t = num(c.temperature_2m, null), ap = num(c.apparent_temperature, null);
+  var heat = Math.max(t === null ? -99 : t, ap === null ? -99 : ap);
+  var ws = num(c.wind_speed_10m, 0), gg = num(c.wind_gusts_10m, 0);
+  var rain = num(c.precipitation, 0), snow = num(c.snowfall, 0);
+  var dsum = num((dl.precipitation_sum||[])[0], rain);
+  var dmaxW = num((dl.wind_speed_10m_max||[])[0], ws);
+  var reasons = [], tips = [], level = 'green';
+
+  function up(lv){ if (lv === 'red' || (lv === 'amber' && level === 'green')) level = lv; }
+
+  if (ws >= 15 || gg >= 20 || dmaxW >= 20){
+    up('red');
+    reasons.push({lv:'r', t:'강풍 — 풍속 ' + ws.toFixed(1) + 'm/s · 순간 ' + gg.toFixed(1) + 'm/s: 고소작업·크레인 양중은 <b>작업중지 검토</b>'});
+    tips.push('자재·가설재 결속 상태 확인, 고소작업과 크레인 양중은 반장과 중지 여부 상의');
+  } else if (ws >= 10 || gg >= 14 || dmaxW >= 15){
+    up('amber');
+    reasons.push({lv:'a', t:'바람 주의 — 풍속 ' + ws.toFixed(1) + 'm/s · 순간 ' + gg.toFixed(1) + 'm/s: 고소·양중 작업 신중히'});
+    tips.push('자재·가설재 결속 확인, 고소작업·양중은 바람이 약해질 때까지 미루기');
+  }
+
+  if (heat >= 35){
+    up('red');
+    reasons.push({lv:'r', t:'폭염 — 체감 ' + heat.toFixed(1) + '℃: <b>작업중지·휴식 권고</b> (온열질환 위험)'});
+    tips.push('2시간마다 그늘 휴식 10분 이상, 물·염분 섭취, 어지럼·두통 시 즉시 작업중지');
+  } else if (heat >= 33){
+    up('amber');
+    reasons.push({lv:'a', t:'폭염 주의 — 체감 ' + heat.toFixed(1) + '℃: 휴식·수분 보충 강화'});
+    tips.push('오후 2~5시 옥외작업 단축, 그늘 휴식과 물·염분 보충');
+  }
+
+  if (t !== null && t <= -10){
+    up(t <= -15 ? 'red' : 'amber');
+    reasons.push({lv:(t <= -15 ? 'r' : 'a'), t:'한파 — 기온 ' + t.toFixed(1) + '℃: 동상·결빙 미끄럼 주의'});
+    tips.push('발판·통로 결빙 제거, 방한장갑·핫팩 지급, 동상 위험 부위 확인');
+  }
+
+  if (snow > 0 || (dl.weather_code||[])[0] >= 71 && (dl.weather_code||[])[0] <= 86){
+    up(snow >= 5 ? 'red' : 'amber');
+    reasons.push({lv:(snow >= 5 ? 'r' : 'a'), t:'강설 — 적설 ' + snow.toFixed(1) + 'cm: 결빙·미끄럼, 적설 시 작업중지 검토'});
+    tips.push('발판·계단 제설 후 작업, 결빙 구간 출입통제');
+  }
+
+  if (rain > 0 || dsum >= 30){
+    up(dsum >= 50 ? 'red' : 'amber');
+    reasons.push({lv:(dsum >= 50 ? 'r' : 'a'), t:'우천 — 강수 ' + rain.toFixed(1) + 'mm (오늘 합계 ' + dsum.toFixed(1) + 'mm): 감전·추락·사면 붕괴 주의'});
+    tips.push('분전함·전원 물기 확인과 누전차단기 점검, 굴착 사면 배수·균열 확인');
+  }
+
+  if (!reasons.length){
+    reasons.push({lv:'g', t:'기상 특이사항 없음 — 기본 안전수칙 지키며 작업'});
+  }
+
+  var proc = currentProcess();
+  var list = [];
+  tips.forEach(function(x){ if (list.length < 3 && list.indexOf(x) < 0) list.push(x); });
+  if (proc && list.length < 2) list.push(PACKS[proc].tip);
+  var base = ['안전모 턱끈·안전대 착용 상태를 서로 확인하고 작업 시작', '작업 전 통로·발판 정리정돈, 위험요인 발견 시 즉시 반장에게 알림'];
+  base.forEach(function(x){ if (list.length < 3) list.push(x); });
+
+  var title = level === 'red' ? '🔴 작업중지제 검토 필요' : level === 'amber' ? '🟡 주의 작업' : '🟢 정상 작업 가능';
+  var emoji = level === 'red' ? '🔴' : level === 'amber' ? '🟡' : '🟢';
+  return {level: level, title: title, emoji: emoji, reasons: reasons, tips: list.slice(0, 3), proc: proc};
+}
+
+function renderWx(){
+  var box = $('#wx');
+  if (!S.weather || !S.weather.data){
+    box.innerHTML = '<div class="verdict idle"><div class="v-emoji">📋</div><div class="v-title">아직 오늘 점검 전입니다</div>' +
+      '<div class="v-sub">위 버튼을 누르거나 지역을 고르면<br>오늘 작업 가능 여부를 알려드립니다</div></div>';
+    return;
+  }
+  var w = S.weather, d = w.data, c = d.current || {}, dl = d.daily || {};
+  var v = judge(d);
+  var wm = WMO[c.weather_code] || {t:'—', i:'🌡️'};
+  var stale = w.date !== todayKey();
+  var tMax = num((dl.temperature_2m_max||[])[0], null), tMin = num((dl.temperature_2m_min||[])[0], null);
+  var hh = new Date(w.ts);
+  var html = '';
+  if (stale) html += '<div class="stale">⚠️ 어제 점검한 날씨입니다. 다시 점검해 주세요.</div>';
+  html += '<div class="verdict ' + v.level + '">' +
+    '<div class="v-emoji">' + v.emoji + '</div>' +
+    '<div class="v-title">' + esc(v.title.replace(/^.. /,'')) + '</div>' +
+    '<div class="v-sub">' + esc(w.label || '내 위치') + ' · ' + wm.i + ' ' + wm.t + ' ' + num(c.temperature_2m,0).toFixed(1) + '℃ · 바람 ' + num(c.wind_speed_10m,0).toFixed(1) + 'm/s</div>' +
+    '</div>';
+  html += '<div class="metrics">' +
+    '<div class="metric"><div class="k">기온</div><div class="v">' + num(c.temperature_2m,0).toFixed(1) + '<small>℃</small></div></div>' +
+    '<div class="metric"><div class="k">체감</div><div class="v">' + num(c.apparent_temperature,0).toFixed(1) + '<small>℃</small></div></div>' +
+    '<div class="metric"><div class="k">습도</div><div class="v">' + num(c.relative_humidity_2m,0).toFixed(0) + '<small>%</small></div></div>' +
+    '<div class="metric"><div class="k">풍속</div><div class="v">' + num(c.wind_speed_10m,0).toFixed(1) + '<small>m/s</small></div></div>' +
+    '<div class="metric"><div class="k">순간풍속</div><div class="v">' + num(c.wind_gusts_10m,0).toFixed(1) + '<small>m/s</small></div></div>' +
+    '<div class="metric"><div class="k">강수</div><div class="v">' + num(c.precipitation,0).toFixed(1) + '<small>mm</small></div></div>' +
+    '</div>';
+  html += '<div class="card"><div class="card-h">판정 근거</div><ul class="reasons">';
+  v.reasons.forEach(function(r){
+    html += '<li class="' + r.lv + '"><span class="dot">' + (r.lv === 'r' ? '🔴' : r.lv === 'a' ? '🟡' : '🟢') + '</span><span>' + r.t + '</span></li>';
+  });
+  html += '</ul>';
+  html += '<div style="font-size:14px;color:var(--muted);font-weight:800;margin-top:9px">' +
+     '오늘 최고 ' + (tMax === null ? '—' : tMax.toFixed(1)) + '℃ / 최저 ' + (tMin === null ? '—' : tMin.toFixed(1)) + '℃ · ' +
+     '오늘 최대풍속 ' + num((dl.wind_speed_10m_max||[])[0],0).toFixed(1) + 'm/s · ' +
+     '강수확률 ' + num((dl.precipitation_probability_max||[])[0],0) + '%<br>' +
+     '업데이트 ' + hh.getHours() + ':' + pad(hh.getMinutes()) + '</div></div>';
+  html += '<div class="card"><div class="card-h">⚠️ 오늘의 안전 주의사항 3가지</div><ol class="tips">' +
+    v.tips.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></div>';
+  html += '<button class="btn btn-sm btn-line" data-act="criteria">📋 작업중지 판정 기준 보기</button>';
+  box.innerHTML = html;
+}
+
+function renderCities(){
+  var g = $('#cityGrid');
+  g.innerHTML = CITIES.map(function(c){
+    var on = (S.weather && S.weather.cityKey === c.k) || S.city === c.k;
+    return '<button class="city' + (on ? ' on' : '') + '" data-city="' + c.k + '">' + esc(c.name) + '</button>';
+  }).join('');
+}
+
+function criteriaSheet(){
+  openSheet('작업중지 판정 기준', '' +
+    '<p style="margin:0 0 10px;font-size:16px;font-weight:800;color:var(--muted)">기상청·산업안전 기준을 참고한 자동 판정입니다. 현장 여건에 따라 안전관리자가 최종 판단합니다.</p>' +
+    '<ul class="reasons">' +
+    '<li class="r"><span class="dot">🔴</span><span>풍속 15m/s 이상 또는 순간풍속 20m/s 이상 — 고소·양중 <b>작업중지 검토</b></span></li>' +
+    '<li class="a"><span class="dot">🟡</span><span>풍속 10m/s 이상 또는 순간풍속 14m/s 이상 — 고소·타워크레인 <b>주의</b></span></li>' +
+    '<li class="r"><span class="dot">🔴</span><span>체감온도 35℃ 이상 — 폭염 <b>작업중지·휴식 권고</b></span></li>' +
+    '<li class="a"><span class="dot">🟡</span><span>체감온도 33℃ 이상 — 폭염주의, 휴식·수분 보충</span></li>' +
+    '<li class="a"><span class="dot">🟡</span><span>기온 -10℃ 이하 — 한파, 동상·결빙 미끄럼 주의 ( -15℃ 이하 🔴 )</span></li>' +
+    '<li class="a"><span class="dot">🟡</span><span>비·눈 0mm 초과 — 감전·추락·사면 붕괴 점검 (일 강수 50mm 이상 또는 적설 5cm 이상 🔴 )</span></li>' +
+    '</ul>' +
+    '<p style="font-size:14px;color:var(--muted);font-weight:700;margin-top:12px">날씨 데이터: Open-Meteo (무료, 실시간 예보)</p>');
+}
+
+/* ================= schedule ================= */
+function mapProcess(text){
+  var s = String(text || '');
+  var rules = [
+    [/비계|고소|외벽|달비계|작업대|사다리/, 'scaffold'],
+    [/굴착|토공|터파기|흙막이|지반|성토/, 'earth'],
+    [/크레인|양중|인양|리프트|호이스트/, 'crane'],
+    [/용접|화기|절단|그라인더|철골/, 'fire'],
+    [/전기|배선|분전|케이블|전력/, 'elec'],
+    [/도장|밀폐|탱크|방수|피복|용제/, 'paint']
+  ];
+  for (var i = 0; i < rules.length; i++) if (rules[i][0].test(s)) return rules[i][1];
+  return null;
+}
+function normDate(s){
+  s = String(s || '').trim();
+  if (!s) return null;
+  if (/^오늘$/.test(s)) return todayKey();
+  if (/^내일$/.test(s)) return todayKey(new Date(Date.now()+864e5));
+  if (/^어제$/.test(s)) return todayKey(new Date(Date.now()-864e5));
+  var m = s.match(/(\d{4})[.\-\/년]\s*(\d{1,2})[.\-\/월]\s*(\d{1,2})/);
+  if (m) return m[1] + '-' + pad(+m[2]) + '-' + pad(+m[3]);
+  m = s.match(/^(\d{1,2})[.\-\/월]\s*(\d{1,2})/);
+  if (m) return new Date().getFullYear() + '-' + pad(+m[1]) + '-' + pad(+m[2]);
+  return null;
+}
+function splitLine(line, d){
+  var out = [], cur = '', q = false;
+  for (var i = 0; i < line.length; i++){
+    var ch = line[i];
+    if (ch === '"'){ q = !q; continue; }
+    if (ch === d && !q){ out.push(cur); cur = ''; continue; }
+    cur += ch;
+  }
+  out.push(cur);
+  return out.map(function(x){ return x.trim(); });
+}
+function parseSchedule(text, fname){
+  var t = String(text || '').replace(/^\uFEFF/, '').trim();
+  if (!t) return [];
+  if (t[0] === '[' || t[0] === '{'){
+    try {
+      var j = JSON.parse(t);
+      var arr = Array.isArray(j) ? j : (j.rows || j.items || j.schedule || j.data || []);
+      if (Array.isArray(arr)) {
+        return arr.map(function(o){
+          return {
+            date: normDate(o.date || o.날짜 || o.일자 || o.day),
+            process: String(o.process || o.공정 || o.작업 || o.work || ''),
+            task: String(o.task || o.세부작업 || o.내용 || o.detail || ''),
+            place: String(o.place || o.위치 || o.장소 || '')
+          };
+        }).filter(function(r){ return r.process || r.task; });
+      }
+    } catch(e){}
+  }
+  var lines = t.split(/\r?\n/).filter(function(l){ return l.trim(); });
+  if (!lines.length) return [];
+  var d = /\t/.test(lines[0]) ? '\t' : (/\|/.test(lines[0]) ? '|' : ',');
+  var cells = lines.map(function(l){ return splitLine(l, d); });
+  var head = cells[0].map(function(c){ return c.toLowerCase(); });
+  var idx = {date:-1, process:-1, task:-1, place:-1};
+  head.forEach(function(c, i){
+    if (idx.date < 0 && /날짜|일자|date|일시|day/.test(c)) idx.date = i;
+    if (idx.process < 0 && /공정|작업명|process|work|공종/.test(c)) idx.process = i;
+    if (idx.task < 0 && /세부|내용|task|detail|작업내용/.test(c)) idx.task = i;
+    if (idx.place < 0 && /위치|장소|place|loc|구역/.test(c)) idx.place = i;
+  });
+  var hasHead = idx.date >= 0 || idx.process >= 0;
+  var rows = [];
+  for (var i = hasHead ? 1 : 0; i < cells.length; i++){
+    var c = cells[i];
+    if (!c.length || !c.join('').trim()) continue;
+    var row;
+    if (hasHead){
+      row = {
+        date: idx.date >= 0 ? normDate(c[idx.date]) : null,
+        process: idx.process >= 0 ? c[idx.process] : '',
+        task: idx.task >= 0 ? c[idx.task] : '',
+        place: idx.place >= 0 ? c[idx.place] : ''
+      };
+    } else {
+      row = {date: null, process: '', task: '', place: ''};
+      c.forEach(function(v){
+        if (!row.date && normDate(v)) row.date = normDate(v);
+        else if (!row.process && mapProcess(v)) row.process = v;
+        else if (!row.task) row.task = v;
+        else if (!row.place) row.place = v;
+        else row.task += ' ' + v;
+      });
+    }
+    if (row.process || row.task) rows.push(row);
+  }
+  return rows;
+}
+function sampleScheduleText(){
+  var y = new Date(Date.now()-864e5), tm = new Date(Date.now()+864e5);
+  return [
+    '날짜,공정,세부작업,위치',
+    todayKey(y) + ',굴착/토공,지하 터파기 및 흙막이 점검,지하 1층 B구역',
+    todayKey() + ',비계/고소작업,A동 외벽 비계 해체,A동 3층 외벽',
+    todayKey() + ',용접/화기,철골 접합부 용접,B동 2층',
+    todayKey(tm) + ',크레인/양중,철골 부재 양중,A동 지상'
+  ].join('\n');
+}
+function setSchedule(rows, name){
+  S.schedule = {fname: name, rows: rows, at: Date.now()};
+  store.set('tbm.schedule', S.schedule);
+  renderSchedule(); renderProcTop(); renderChecklist(); renderSummary();
+  toast(rows.length + '개 공정을 불러왔습니다', 'ok');
+}
+function todayRows(){
+  var t = todayKey();
+  if (!S.schedule || !S.schedule.rows) return [];
+  return S.schedule.rows.filter(function(r){ return !r.date || r.date === t; });
+}
+function autoProcess(){
+  var tr = todayRows();
+  for (var i = 0; i < tr.length; i++){
+    var k = mapProcess(tr[i].process + ' ' + tr[i].task);
+    if (k) return k;
+  }
+  return null;
+}
+function currentProcess(){
+  var t = todayKey();
+  if (S.process && S.process.date === t && PACKS[S.process.key]) return S.process.key;
+  return autoProcess();
+}
+
+function renderSchedule(){
+  var info = $('#schedInfo');
+  if (!S.schedule){
+    info.innerHTML = '<div class="empty" style="padding:16px 4px">아직 공정표가 없습니다.<br>샘플을 불러오거나 파일을 올려 주세요.</div>';
+    return;
+  }
+  var tr = todayRows();
+  var html = '<div style="font-size:14px;font-weight:900;color:var(--muted);margin-top:12px">📄 ' + esc(S.schedule.fname || '공정표') +
+    ' · 전체 ' + S.schedule.rows.length + '건</div>';
+  if (tr.length){
+    html += tr.map(function(r){
+      var k = mapProcess(r.process + ' ' + r.task);
+      return '<div class="todayjob"><div class="tj-h">오늘 작업' + (k ? ' · ' + esc(PACKS[k].name) : '') + '</div>' +
+        '<div class="tj-t">' + esc(r.process || r.task || '-') + '</div>' +
+        '<div class="tj-m">' + esc([r.task, r.place].filter(Boolean).join(' · ') || '위치 미지정') + '</div></div>';
+    }).join('');
+  } else {
+    html += '<div class="empty" style="padding:14px 4px">오늘 날짜(' + esc(dayLabel()) + ') 공정이 없습니다.<br>아래에서 오늘 공정을 직접 골라 주세요.</div>';
+    var others = S.schedule.rows.slice(0, 5).map(function(r){
+      return '· ' + (r.date || '날짜없음') + ' ' + (r.process || r.task || '');
+    }).join('<br>');
+    if (others) html += '<div class="mini-list">' + others + '</div>';
+  }
+  info.innerHTML = html;
+}
+
+function renderProcTop(){
+  var box = $('#procTop');
+  var p = currentProcess();
+  if (!p){
+    box.innerHTML = '<div class="todayjob"><div class="tj-h">오늘 공정 미선택</div>' +
+      '<div class="tj-t">오늘 어떤 작업을 하나요?</div>' +
+      '<div class="tj-m">아래에서 공정을 고르면 수시 위험성평가 항목이 나옵니다.</div></div>';
+    return;
+  }
+  var pk = PACKS[p];
+  box.innerHTML = '<div class="todayjob" style="border-color:var(--green);background:var(--green-bg)">' +
+    '<div class="tj-h" style="color:var(--green)">오늘의 공정</div>' +
+    '<div class="tj-t">' + pk.emoji + ' ' + esc(pk.name) + '</div>' +
+    '<div class="tj-m">' + (S.process && S.process.date === todayKey() ? '직접 선택' : '공정표에서 자동 선택') + '</div></div>';
+}
+
+function renderProcGrid(){
+  var g = $('#procGrid');
+  var cur = currentProcess();
+  g.innerHTML = PROC_ORDER.map(function(k){
+    return '<button class="proc' + (cur === k ? ' on' : '') + '" data-proc="' + k + '">' +
+      PACKS[k].emoji + ' ' + esc(PACKS[k].name) + '<small>' + PACKS[k].items.length + '개 위험요인</small></button>';
+  }).join('');
+}
+
+$('#btnSample').addEventListener('click', function(){
+  var txt = sampleScheduleText();
+  var rows = parseSchedule(txt, 'sample');
+  setSchedule(rows, '샘플 공정표');
+  $('#schedText').value = txt;
+});
+$('#btnPaste').addEventListener('click', function(){
+  var txt = $('#schedText').value;
+  if (!txt.trim()){ toast('붙여넣은 내용이 없습니다'); return; }
+  var rows = parseSchedule(txt, '붙여넣기');
+  if (!rows.length){ toast('공정을 읽지 못했습니다. 형식을 확인해 주세요'); return; }
+  setSchedule(rows, '붙여넣은 공정표');
+});
+$('#fileSched').addEventListener('change', function(e){
+  var f = e.target.files && e.target.files[0];
+  if (!f) return;
+  var fr = new FileReader();
+  fr.onload = function(){
+    var rows = parseSchedule(String(fr.result || ''), f.name);
+    if (!rows.length){ toast('파일에서 공정을 읽지 못했습니다'); return; }
+    setSchedule(rows, f.name);
+    $('#schedText').value = String(fr.result || '').slice(0, 4000);
+  };
+  fr.onerror = function(){ toast('파일을 읽지 못했습니다'); };
+  fr.readAsText(f, 'utf-8');
+  e.target.value = '';
+});
+
+/* ================= checklists ================= */
+function checkKey(proc, date){ return 'tbm.check.' + date + '.' + proc; }
+function loadCheck(proc, date){
+  var st = store.get(checkKey(proc, date), null);
+  if (!st || !Array.isArray(st.checked)) st = {checked: [], custom: []};
+  if (!Array.isArray(st.custom)) st.custom = [];
+  return st;
+}
+function renderChecklist(){
+  var box = $('#checkWrap');
+  var p = currentProcess();
+  if (!p){
+    box.innerHTML = '';
+    return;
+  }
+  var t = todayKey();
+  var st = loadCheck(p, t);
+  var pk = PACKS[p];
+  var total = pk.items.length + st.custom.length;
+  var done = st.checked.length;
+  var pct = total ? Math.round(done / total * 100) : 0;
+  var html = '<div class="sec" style="margin-top:22px"><span class="num" style="background:var(--green);color:#fff">✓</span><h2>수시 위험성평가</h2></div>';
+  html += '<div class="card"><div class="card-h">' + esc(pk.name) + ' · 오늘 위험요인 체크</div>';
+  html += '<div class="bar"><i style="width:' + pct + '%;background:' + (done === total && total ? 'var(--green)' : 'var(--y-deep)') + '"></i></div>';
+  html += '<div class="bar-lbl"><span>확인 ' + done + ' / ' + total + '</span><span>' + pct + '%</span></div>';
+  pk.items.forEach(function(it){
+    var on = st.checked.indexOf(it.id) >= 0;
+    html += '<div class="chk-item"><div class="chk-txt"><div class="chk-h">' + esc(it.h) + '</div><div class="chk-a">→ ' + esc(it.a) + '</div></div>' +
+      '<button class="chk' + (on ? ' on' : '') + '" data-chk="' + it.id + '">' + (on ? '✅ 확인' : '확인 필요') + '</button></div>';
+  });
+  st.custom.forEach(function(it){
+    var on = st.checked.indexOf(it.id) >= 0;
+    html += '<div class="chk-item"><div class="chk-txt"><div class="chk-h">' + esc(it.h) + '</div>' +
+      (it.a ? '<div class="chk-a">→ ' + esc(it.a) + '</div>' : '') + '</div>' +
+      '<button class="chk' + (on ? ' on' : '') + '" data-chk="' + it.id + '">' + (on ? '✅ 확인' : '확인 필요') + '</button>' +
+      '<button class="chk-del" data-delchk="' + it.id + '">✕</button></div>';
+  });
+  html += '<button class="btn btn-sm btn-line" data-act="addchk" style="margin-top:12px">➕ 오늘 위험요인 직접 추가</button>';
+  html += '</div>';
+  box.innerHTML = html;
+}
+function toggleCheck(id){
+  var p = currentProcess(); if (!p) return;
+  var t = todayKey();
+  var st = loadCheck(p, t);
+  var i = st.checked.indexOf(id);
+  if (i >= 0) st.checked.splice(i, 1); else st.checked.push(id);
+  store.set(checkKey(p, t), st);
+  renderChecklist(); renderSummary();
+}
+function addCheckSheet(){
+  var p = currentProcess(); if (!p) return;
+  var w = openSheet('오늘 위험요인 추가', '' +
+    '<label class="fl">위험요인 (예: 3층 개구부 난간 없음)</label>' +
+    '<input class="inp" id="ncH" placeholder="위험요인을 적어 주세요">' +
+    '<label class="fl">개선대책</label>' +
+    '<input class="inp" id="ncA" placeholder="어떻게 조치할지 적어 주세요">' +
+    '<button class="btn btn-primary" id="ncSave" style="margin-top:16px">추가하기</button>');
+  $('#ncSave', w).addEventListener('click', function(){
+    var h = $('#ncH', w).value.trim();
+    var a = $('#ncA', w).value.trim();
+    if (!h){ toast('위험요인을 적어 주세요'); return; }
+    var t = todayKey();
+    var st = loadCheck(p, t);
+    st.custom.push({id: 'c' + uid(), h: h, a: a});
+    store.set(checkKey(p, t), st);
+    closeSheet(); renderChecklist(); renderSummary();
+    toast('위험요인을 추가했습니다', 'ok');
+  });
+}
+
+/* ================= regular assessment ================= */
+function saveRegular(){ store.set('tbm.regular', S.regular); }
+function renderRegular(){
+  var box = $('#regWrap');
+  var done = S.regular.filter(function(x){ return x.status === 'done'; }).length;
+  var total = S.regular.length;
+  var pct = total ? Math.round(done / total * 100) : 0;
+  var html = '<div class="sec" style="margin-top:22px"><span class="num" style="background:var(--amber);color:#fff">↻</span><h2>정기 위험성평가 이행</h2></div>';
+  html += '<div class="card"><div class="card-h">개선요인 이행 점검</div>';
+  html += '<div class="bar"><i style="width:' + pct + '%;background:' + (done === total && total ? 'var(--green)' : 'var(--amber)') + '"></i></div>';
+  html += '<div class="bar-lbl"><span>이행완료 ' + done + ' / ' + total + '</span><span>' + pct + '%</span></div>';
+  S.regular.forEach(function(it){
+    var isDone = it.status === 'done';
+    html += '<div class="reg' + (isDone ? ' done' : '') + '">' +
+      '<div class="reg-h">' + esc(it.h) + '</div>' +
+      '<div class="reg-a">→ ' + esc(it.a || '개선대책 없음') + '</div>' +
+      '<div class="reg-meta"><span>👤 ' + esc(it.who || '담당자 미지정') + '</span>' +
+        (it.memo ? '<span>📝 ' + esc(it.memo) + '</span>' : '') + '</div>' +
+      (it.photo ? '<img class="thumb" src="' + it.photo + '" alt="이행 사진">' : '') +
+      '<div class="reg-btns">' +
+        '<button class="pill' + (isDone ? ' on' : '') + '" data-regdone="' + it.id + '">' + (isDone ? '✅ 이행완료' : '⏳ 미조치') + '</button>' +
+        '<label class="pill ghost" for="regph_' + it.id + '">📷 증빙사진</label>' +
+        '<input type="file" id="regph_' + it.id + '" accept="image/*" capture="environment" hidden data-regphoto="' + it.id + '">' +
+        '<button class="pill ghost" data-regedit="' + it.id + '">✏️ 수정</button>' +
+      '</div></div>';
+  });
+  html += '<button class="btn btn-sm btn-line" data-act="addreg" style="margin-top:10px">➕ 개선요인 추가</button>';
+  html += '</div>';
+  box.innerHTML = html;
+}
+function regEditSheet(id){
+  var it = id ? S.regular.filter(function(x){ return x.id === id; })[0] : null;
+  var w = openSheet(it ? '개선요인 수정' : '개선요인 추가', '' +
+    '<label class="fl">위험요인</label><input class="inp" id="rgH" value="' + esc(it ? it.h : '') + '" placeholder="예: 개구부 난간 미설치">' +
+    '<label class="fl">개선대책</label><input class="inp" id="rgA" value="' + esc(it ? it.a : '') + '" placeholder="예: 덮개·난간 즉시 설치">' +
+    '<label class="fl">담당자</label><input class="inp" id="rgW" value="' + esc(it ? it.who : '') + '" placeholder="예: 안전관리자">' +
+    '<label class="fl">메모 (선택)</label><input class="inp" id="rgM" value="' + esc(it ? (it.memo || '') : '') + '" placeholder="예: 12/12 완료 예정">' +
+    '<button class="btn btn-primary" id="rgSave" style="margin-top:16px">저장</button>' +
+    (it ? '<button class="btn btn-sm btn-line" id="rgDel" style="margin-top:8px;color:var(--red)">이 항목 삭제</button>' : ''));
+  $('#rgSave', w).addEventListener('click', function(){
+    var h = $('#rgH', w).value.trim();
+    if (!h){ toast('위험요인을 적어 주세요'); return; }
+    var a = $('#rgA', w).value.trim(), who = $('#rgW', w).value.trim(), memo = $('#rgM', w).value.trim();
+    if (it){ it.h = h; it.a = a; it.who = who; it.memo = memo; }
+    else S.regular.push({id: 'r' + uid(), h: h, a: a, who: who, memo: memo, status: 'open'});
+    saveRegular(); closeSheet(); renderRegular(); renderSummary();
+    toast('저장했습니다', 'ok');
+  });
+  if (it) $('#rgDel', w).addEventListener('click', function(){
+    S.regular = S.regular.filter(function(x){ return x.id !== it.id; });
+    saveRegular(); closeSheet(); renderRegular(); renderSummary();
+    toast('삭제했습니다');
+  });
+}
+
+/* ================= signature ================= */
+function ensureSig(){
+  var c = $('#sig');
+  if (!c || c.getAttribute('data-ready') === '1') return;
+  var rect = c.getBoundingClientRect();
+  if (!rect.width) return;
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  c.width = Math.round(rect.width * dpr);
+  c.height = Math.round(rect.height * dpr);
+  var ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, rect.width, rect.height);
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#111111';
+  c.setAttribute('data-ready', '1');
+  var drawing = false, last = null;
+  function pt(e){
+    var r = c.getBoundingClientRect();
+    return {x: e.clientX - r.left, y: e.clientY - r.top};
+  }
+  c.addEventListener('pointerdown', function(e){
+    e.preventDefault();
+    try { c.setPointerCapture(e.pointerId); } catch(err){}
+    drawing = true; last = pt(e);
+    ctx.beginPath(); ctx.arc(last.x, last.y, 1.6, 0, Math.PI*2); ctx.fillStyle = '#111111'; ctx.fill();
+    sigDirty = true;
+    ctx.beginPath(); ctx.moveTo(last.x, last.y);
+  });
+  c.addEventListener('pointermove', function(e){
+    if (!drawing) return;
+    e.preventDefault();
+    var p = pt(e);
+    ctx.lineTo(p.x, p.y); ctx.stroke();
+    last = p;
+  });
+  function end(e){ if (!drawing) return; drawing = false; try { c.releasePointerCapture(e.pointerId); } catch(err){} }
+  c.addEventListener('pointerup', end);
+  c.addEventListener('pointercancel', end);
+  c.addEventListener('pointerleave', function(e){ if (drawing) { end(e); } });
+  c.addEventListener('touchstart', function(e){ e.preventDefault(); }, {passive:false});
+}
+function clearSig(){
+  var c = $('#sig');
+  if (!c || c.getAttribute('data-ready') !== '1') { ensureSig(); }
+  var ctx = c.getContext('2d');
+  var rect = c.getBoundingClientRect();
+  ctx.save(); ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height); ctx.restore();
+  sigDirty = false;
+}
+function compressImage(file, maxW, q){
+  return new Promise(function(resolve, reject){
+    var fr = new FileReader();
+    fr.onload = function(){
+      var img = new Image();
+      img.onload = function(){
+        var sc = Math.min(1, (maxW || 760) / img.width);
+        var w = Math.max(1, Math.round(img.width * sc));
+        var h = Math.max(1, Math.round(img.height * sc));
+        var cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        var x = cv.getContext('2d');
+        x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+        x.drawImage(img, 0, 0, w, h);
+        try { resolve(cv.toDataURL('image/jpeg', q || 0.62)); } catch(e){ reject(e); }
+      };
+      img.onerror = function(){ reject(new Error('img')); };
+      img.src = fr.result;
+    };
+    fr.onerror = function(){ reject(new Error('read')); };
+    fr.readAsDataURL(file);
+  });
+}
+function saveLogs(list){
+  var arr = list.slice();
+  var guard = 0;
+  while (guard++ < 200){
+    try { localStorage.setItem('tbm.logs', JSON.stringify(arr)); S.logs = arr; return true; }
+    catch(e){
+      var pi = -1;
+      for (var i = 0; i < arr.length; i++) if (arr[i].photo){ pi = i; break; }
+      if (pi >= 0){ arr[pi] = Object.assign({}, arr[pi], {photo: null}); continue; }
+      if (arr.length > 1){ arr = arr.slice(1); continue; }
+      return false;
+    }
+  }
+  return false;
+}
+
+$('#signPhoto').addEventListener('change', function(e){
+  var f = e.target.files && e.target.files[0];
+  if (!f) return;
+  compressImage(f, 760, 0.62).then(function(dataUrl){
+    pendingPhoto = dataUrl;
+    $('#signPhotoPrev').innerHTML = '<img class="prev" src="' + dataUrl + '" alt="첨부한 현장 사진">';
+  }).catch(function(){ toast('사진을 처리하지 못했습니다'); });
+  e.target.value = '';
+});
+$('#btnClearSig').addEventListener('click', function(){ clearSig(); toast('서명을 지웠습니다'); });
+
+$('#btnSign').addEventListener('click', function(){
+  var name = $('#signName').value.trim();
+  var team = $('#signTeam').value.trim();
+  if (!name){ toast('이름을 입력해 주세요'); $('#signName').focus(); return; }
+  if (!sigDirty){ toast('손가락으로 서명해 주세요'); return; }
+  var c = $('#sig');
+  var sign = '';
+  try { sign = c.toDataURL('image/png'); } catch(e){}
+  var entry = {id: uid(), name: name, team: team, ts: Date.now(), date: todayKey(), sign: sign, photo: pendingPhoto || null};
+  var list = S.logs.concat([entry]);
+  if (list.length > 60) list = list.slice(list.length - 60);
+  if (!saveLogs(list)){ toast('저장 공간이 부족합니다. 사진 없이 다시 시도해 주세요'); return; }
+  S.name = name; S.team = team; store.set('tbm.name', name); store.set('tbm.team', team);
+  pendingPhoto = null;
+  $('#signPhotoPrev').innerHTML = '';
+  clearSig();
+  renderLogs(); renderRank(); renderSummary();
+  toast(name + '님 TBM 확인 완료! +20점', 'ok');
+});
+
+function renderLogs(){
+  var box = $('#logWrap');
+  var t = todayKey();
+  var todayLogs = S.logs.filter(function(l){ return l.date === t; });
+  var names = {};
+  todayLogs.forEach(function(l){ names[l.name] = 1; });
+  var html = '<div class="sec" style="margin-top:22px"><span class="num">📋</span><h2>확인 이력</h2></div>';
+  html += '<div class="card" style="display:flex;gap:10px;text-align:center">' +
+    '<div style="flex:1"><div style="font-size:28px;font-weight:900">' + todayLogs.length + '</div><div style="font-size:13px;font-weight:900;color:var(--muted)">오늘 서명 건수</div></div>' +
+    '<div style="flex:1;border-left:2px solid var(--line)"><div style="font-size:28px;font-weight:900">' + Object.keys(names).length + '</div><div style="font-size:13px;font-weight:900;color:var(--muted)">오늘 확인 인원</div></div>' +
+    '<div style="flex:1;border-left:2px solid var(--line)"><div style="font-size:28px;font-weight:900">' + S.logs.length + '</div><div style="font-size:13px;font-weight:900;color:var(--muted)">전체 누적</div></div>' +
+    '</div>';
+  if (!S.logs.length){
+    html += '<div class="card"><div class="empty">아직 확인 이력이 없습니다.<br>위에서 이름·사진·서명을 넣고 제출해 주세요.</div></div>';
+  } else {
+    html += '<div class="card"><div class="card-h">최근 서명 (최신 순)</div>';
+    S.logs.slice().reverse().slice(0, 40).forEach(function(l){
+      var d = new Date(l.ts);
+      html += '<div class="log">' +
+        '<div class="log-ph">' + (l.photo ? '<img src="' + l.photo + '" alt="현장 사진">' : '📷') + '</div>' +
+        '<div class="log-main"><div class="log-name">' + esc(l.name) + (l.team ? '<span class="tag">' + esc(l.team) + '</span>' : '') + '</div>' +
+        '<div class="log-time">' + (l.date === t ? '오늘 ' : (d.getMonth()+1) + '/' + d.getDate() + ' ') + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' · +20점</div>' +
+        (l.sign ? '<div class="log-sig"><img src="' + l.sign + '" alt="서명"></div>' : '') +
+        '</div><button class="log-del" data-dellog="' + l.id + '">✕</button></div>';
+    });
+    html += '</div>';
+  }
+  box.innerHTML = html;
+}
+
+/* ================= quiz ================= */
+function quizSet(){
+  var d = new Date();
+  var seed = d.getFullYear() * 372 + (d.getMonth() + 1) * 31 + d.getDate();
+  var out = [], i = seed % QUIZ.length;
+  for (var n = 0; n < 5; n++){ out.push(QUIZ[(i + n * 4) % QUIZ.length]); }
+  // dedupe by id
+  var seen = {}, res = [];
+  out.forEach(function(q){ if (!seen[q.id]){ seen[q.id] = 1; res.push(q); } });
+  var k = i;
+  while (res.length < 5){ k = (k + 1) % QUIZ.length; if (!seen[QUIZ[k].id]){ seen[QUIZ[k].id] = 1; res.push(QUIZ[k]); } }
+  return res;
+}
+function quizState(){
+  if (!S.quiz || S.quiz.date !== todayKey()) S.quiz = {date: todayKey(), name: S.name || '', answers: {}};
+  if (!S.quiz.answers) S.quiz.answers = {};
+  return S.quiz;
+}
+function quizCorrect(st){
+  var c = 0;
+  quizSet().forEach(function(q){
+    var pick = st.answers[q.id];
+    if (typeof pick === 'number' && pick === q.a) c++;
+  });
+  return c;
+}
+function renderQuiz(){
+  var box = $('#quizWrap');
+  var st = quizState();
+  var qs = quizSet();
+  var answered = Object.keys(st.answers).length;
+  var correct = quizCorrect(st);
+  var html = '<div class="card"><div class="card-h">🧠 오늘의 안전 퀴즈 (정답 1개당 +10점)</div>';
+  html += '<input class="inp" id="quizName" placeholder="이름 (랭킹에 반영)" value="' + esc(st.name || S.name || '') + '">';
+  qs.forEach(function(q, i){
+    var pick = st.answers[q.id];
+    var done = typeof pick === 'number';
+    html += '<div class="q"><div class="q-t"><span class="q-n">Q' + (i + 1) + '</span><span>' + esc(q.q) + '</span></div><div>';
+    q.c.forEach(function(ch, ci){
+      var cls = '';
+      var mk = String(ci + 1);
+      if (done){
+        if (ci === q.a){ cls = ' ok'; mk = '✓'; }
+        else if (ci === pick){ cls = ' ng'; mk = '✕'; }
+      }
+      html += '<button class="choice' + cls + '" data-q="' + q.id + '" data-c="' + ci + '"' + (done ? ' disabled' : '') + '>' +
+        '<span class="mk">' + mk + '</span><span>' + esc(ch) + '</span></button>';
+    });
+    html += '</div>';
+    if (done){
+      var ok = pick === q.a;
+      html += '<div class="q-fb' + (ok ? '' : ' ng') + '">' + (ok ? '✅ 정답! +10점 — ' : '❌ 아쉬워요. 정답은 "' + esc(q.c[q.a]) + '" — ') + esc(q.why) + '</div>';
+    }
+    html += '</div>';
+  });
+  html += '<div class="score"><span>오늘 정답 ' + correct + ' / 5</span><span>' + (correct * 10) + '점</span></div>';
+  html += '</div>';
+  box.innerHTML = html;
+  var qi = $('#quizName');
+  if (qi){
+    qi.addEventListener('change', function(){
+      var v = qi.value.trim();
+      st.name = v; S.name = v || S.name;
+      if (v) { store.set('tbm.name', v); store.set('tbm.quiz.' + todayKey(), st); }
+      renderRank();
+    });
+  }
+}
+function answerQuiz(qid, ci){
+  var st = quizState();
+  if (typeof st.answers[qid] === 'number') return;
+  var nm = $('#quizName');
+  var name = (nm ? nm.value.trim() : '') || st.name || S.name;
+  if (!name){ toast('이름을 먼저 입력해 주세요'); if (nm) nm.focus(); return; }
+  st.name = name; S.name = name;
+  store.set('tbm.name', name);
+  st.answers[qid] = ci;
+  store.set('tbm.quiz.' + todayKey(), st);
+  renderQuiz(); renderRank(); renderSummary();
+  var q = QUIZ.filter(function(x){ return x.id === qid; })[0];
+  if (q && ci === q.a) toast('정답! +10점', 'ok');
+}
+
+/* ================= near miss reports ================= */
+function renderReports(){
+  var box = $('#reportWrap');
+  var t = todayKey();
+  var today = S.reports.filter(function(r){ return r.date === t; });
+  var html = '<div class="card"><div class="card-h">🚨 아차사고 신고 (+30점)</div>';
+  html += '<p class="hint" style="margin:0 0 8px">"하마터면 큰일 날 뻔한 일"을 알려주세요. 위험요인을 미리 없애면 같은 사고를 막을 수 있습니다.</p>';
+  html += '<input class="inp" id="rpName" placeholder="신고자 이름" value="' + esc(S.name || '') + '" style="margin-bottom:8px">';
+  html += '<input class="inp" id="rpPlace" placeholder="위치 (예: A동 3층 개구부)" style="margin-bottom:8px">';
+  html += '<textarea class="inp" id="rpWhat" placeholder="어떤 일이 있었나요? (예: 자재가 발판 아래로 떨어질 뻔함)" style="margin-bottom:8px"></textarea>';
+  html += '<label class="photobtn" for="rpPhoto">📷 위험 사진 첨부 (선택)</label>';
+  html += '<input type="file" id="rpPhoto" accept="image/*" capture="environment" hidden>';
+  html += '<div id="rpPrev"></div>';
+  html += '<button class="btn btn-primary" id="rpSend" style="margin-top:12px">🚨 아차사고 신고하기 (+30점)</button>';
+  html += '<div style="font-size:14px;font-weight:900;color:var(--muted);margin-top:12px">오늘 신고 ' + today.length + '건 · 전체 ' + S.reports.length + '건</div>';
+  if (S.reports.length){
+    html += '<div style="margin-top:8px">';
+    S.reports.slice().reverse().slice(0, 8).forEach(function(r){
+      var d = new Date(r.ts);
+      html += '<div class="reg" style="padding:10px"><div class="reg-h">' + esc(r.what) + '</div>' +
+        '<div class="reg-meta"><span>👤 ' + esc(r.name) + '</span><span>📍 ' + esc(r.place || '-') + '</span><span>' +
+        (r.date === t ? '오늘 ' : (d.getMonth()+1) + '/' + d.getDate() + ' ') + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</span></div>' +
+        (r.photo ? '<img class="thumb" src="' + r.photo + '" alt="신고 사진">' : '') + '</div>';
+    });
+    html += '</div>';
+  }
+  html += '</div>';
+  box.innerHTML = html;
+
+  var rpPhoto = null;
+  $('#rpPhoto').addEventListener('change', function(e){
+    var f = e.target.files && e.target.files[0];
+    if (!f) return;
+    compressImage(f, 760, 0.6).then(function(u){ rpPhoto = u; $('#rpPrev').innerHTML = '<img class="prev" src="' + u + '" alt="신고 사진">'; })
+      .catch(function(){ toast('사진을 처리하지 못했습니다'); });
+    e.target.value = '';
+  });
+  $('#rpSend').addEventListener('click', function(){
+    var name = $('#rpName').value.trim();
+    var place = $('#rpPlace').value.trim();
+    var what = $('#rpWhat').value.trim();
+    if (!name){ toast('신고자 이름을 적어 주세요'); $('#rpName').focus(); return; }
+    if (!what){ toast('어떤 일이 있었는지 적어 주세요'); $('#rpWhat').focus(); return; }
+    S.reports.push({id: uid(), name: name, place: place, what: what, ts: Date.now(), date: todayKey(), photo: rpPhoto});
+    var ok = store.set('tbm.reports', S.reports);
+    if (!ok){
+      S.reports[S.reports.length - 1].photo = null;
+      ok = store.set('tbm.reports', S.reports);
+      if (!ok){ toast('저장 공간이 부족합니다'); S.reports.pop(); return; }
+    }
+    S.name = name; store.set('tbm.name', name);
+    renderReports(); renderRank(); renderSummary();
+    toast('신고 접수 완료! +30점', 'ok');
+  });
+}
+
+/* ================= ranking ================= */
+function leaderboard(){
+  var t = todayKey();
+  var m = {};
+  function add(name, pts, kind){
+    name = String(name || '').trim();
+    if (!name) return;
+    if (!m[name]) m[name] = {name: name, sign: 0, quiz: 0, rep: 0, cnt: {sign: 0, quiz: 0, rep: 0}};
+    m[name][kind] += pts;
+    m[name].cnt[kind] += 1;
+  }
+  S.logs.forEach(function(l){ if (l.date === t) add(l.name, 20, 'sign'); });
+  var st = (S.quiz && S.quiz.date === t) ? S.quiz : null;
+  if (st && st.name){
+    var c = quizCorrect(st);
+    if (c) add(st.name, c * 10, 'quiz');
+    // register even at 0 so they appear
+    if (!m[String(st.name).trim()]) m[String(st.name).trim()] = {name: st.name, sign: 0, quiz: 0, rep: 0, cnt: {sign: 0, quiz: 0, rep: 0}};
+    m[String(st.name).trim()].cnt.quiz = c;
+  }
+  S.reports.forEach(function(r){ if (r.date === t) add(r.name, 30, 'rep'); });
+  var arr = Object.keys(m).map(function(k){
+    var o = m[k];
+    o.total = o.sign + o.quiz + o.rep;
+    return o;
+  });
+  arr.sort(function(a, b){ return b.total - a.total || a.name.localeCompare(b.name, 'ko'); });
+  return arr;
+}
+function renderRank(){
+  var box = $('#rankWrap');
+  var arr = leaderboard();
+  var me = (S.name || '').trim();
+  var max = arr.length ? arr[0].total : 0;
+  var html = '<div class="card"><div class="card-h">🏆 오늘의 참여 랭킹 (서명 +20 · 퀴즈 +10 · 신고 +30)</div>';
+  if (!arr.length){
+    html += '<div class="empty">아직 참여 기록이 없습니다.<br>서명·퀴즈·신고로 첫 점수를 만들어 보세요!</div>';
+  } else {
+    arr.forEach(function(o, i){
+      var medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '<span>' + (i + 1) + '위</span>';
+      var w = max ? Math.round(o.total / max * 100) : 0;
+      html += '<div class="rk' + (o.name === me ? ' me' : '') + '">' +
+        '<div class="medal">' + medal + '</div>' +
+        '<div class="rk-main"><div class="rk-name">' + esc(o.name) + (o.name === me ? ' <span class="tag">나</span>' : '') + '</div>' +
+        '<div class="rk-sub">서명 ' + o.cnt.sign + ' · 퀴즈 ' + o.cnt.quiz + ' · 신고 ' + o.cnt.rep + '</div>' +
+        '<div class="rk-bar"><i style="width:' + w + '%;background:' + (i === 0 ? 'var(--y)' : 'var(--y-deep)') + '"></i></div></div>' +
+        '<div class="rk-pt"><b>' + o.total + '</b><i>점</i></div></div>';
+    });
+  }
+  html += '<div style="font-size:13.5px;color:var(--muted);font-weight:800;margin-top:10px">※ 오늘 하루 기록 기준입니다.</div></div>';
+  box.innerHTML = html;
+}
+
+/* ================= summary / kakao ================= */
+function appUrl(){
+  if (location.protocol === 'http:' || location.protocol === 'https:'){
+    return location.origin + location.pathname.replace(/index\.html?$/, '');
+  }
+  return 'https://yeseungi56-gif.github.io/tbm-safety/';
+}
+function summaryText(){
+  var t = todayKey();
+  var lines = [];
+  lines.push('🦺 오늘의 TBM 안전점검 (' + dayLabel() + ')');
+  lines.push('');
+  var v = (S.weather && S.weather.data) ? judge(S.weather.data) : null;
+  if (v){
+    var c = S.weather.data.current || {};
+    var wm = WMO[c.weather_code] || {t:'', i:''};
+    lines.push('📍 ' + (S.weather.label || '현장'));
+    lines.push('🌡 ' + wm.t + ' ' + num(c.temperature_2m,0).toFixed(1) + '℃ · 바람 ' + num(c.wind_speed_10m,0).toFixed(1) + 'm/s · 강수 ' + num(c.precipitation,0).toFixed(1) + 'mm');
+    lines.push(v.emoji + ' 판정: ' + v.title.replace(/^.. /, ''));
+    lines.push('');
+  } else {
+    lines.push('📍 날씨·작업중지: 아직 점검 전');
+    lines.push('');
+  }
+  var p = currentProcess();
+  if (p){
+    lines.push('🏗 오늘 공정: ' + PACKS[p].name);
+    var st = loadCheck(p, t);
+    var total = PACKS[p].items.length + st.custom.length;
+    if (total) lines.push('📋 수시 위험성평가: ' + st.checked.length + '/' + total + ' 확인');
+  } else {
+    lines.push('🏗 오늘 공정: 미선택');
+  }
+  if (v && v.tips.length){
+    lines.push('');
+    lines.push('⚠️ 오늘의 주의사항');
+    v.tips.forEach(function(x, i){ lines.push((i + 1) + ') ' + x); });
+  }
+  var logs = S.logs.filter(function(l){ return l.date === t; });
+  var names = {};
+  logs.forEach(function(l){ names[l.name] = 1; });
+  var reps = S.reports.filter(function(r){ return r.date === t; });
+  var st2 = (S.quiz && S.quiz.date === t) ? S.quiz : null;
+  lines.push('');
+  lines.push('✅ TBM 서명: ' + logs.length + '건 (' + Object.keys(names).length + '명)');
+  lines.push('🚨 아차사고 신고: ' + reps.length + '건');
+  if (st2) lines.push('🧠 안전퀴즈: 정답 ' + quizCorrect(st2) + '/5');
+  var rank = leaderboard();
+  if (rank.length) lines.push('🏆 오늘 1위: ' + rank[0].name + ' (' + rank[0].total + '점)');
+  lines.push('');
+  lines.push('👉 앱에서 확인: ' + appUrl());
+  return lines.join('\n');
+}
+function renderSummary(){
+  var box = $('#summaryCard');
+  var txt = summaryText();
+  box.innerHTML = '<div class="card"><div class="card-h">💬 카톡 오픈채팅방 공유</div>' +
+    '<pre class="sum">' + esc(txt) + '</pre>' +
+    '<button class="btn btn-kakao" data-act="copy">💬 카톡용 TBM 요약 복사</button>' +
+    '<button class="btn btn-sm btn-line" data-act="share">📤 다른 앱으로 보내기</button></div>';
+}
+function copyText(txt){
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(txt).then(function(){ return true; }).catch(function(){ return fallbackCopy(txt); });
+  }
+  return Promise.resolve(fallbackCopy(txt));
+}
+function fallbackCopy(txt){
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '0';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, txt.length);
+    var ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return !!ok;
+  } catch(e){ return false; }
+}
+function doCopy(){
+  var txt = summaryText();
+  copyText(txt).then(function(ok){
+    if (ok) toast('복사 완료! 카톡 오픈채팅방에 붙여넣기 하세요', 'ok');
+    else manualCopySheet(txt);
+  });
+}
+function manualCopySheet(txt){
+  var w = openSheet('복사할 내용', '<p style="font-size:15px;font-weight:800;color:var(--muted);margin:0 0 10px">아래 글을 길게 눌러 <b>전체 선택 → 복사</b>한 뒤 카톡에 붙여넣으세요.</p>' +
+    '<textarea class="inp" id="mcTa" rows="12" style="font-size:15px">' + esc(txt) + '</textarea>' +
+    '<button class="btn btn-sm" id="mcSel" style="margin-top:10px">전체 선택하기</button>');
+  var ta = $('#mcTa', w);
+  if (ta){ ta.value = txt; }
+  var sel = $('#mcSel', w);
+  if (sel) sel.addEventListener('click', function(){
+    if (!ta) return;
+    ta.focus();
+    ta.setSelectionRange(0, ta.value.length);
+    if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(function(){ toast('복사했습니다', 'ok'); }).catch(function(){}); }
+  });
+}
+function doShare(){
+  var txt = summaryText();
+  if (navigator.share){
+    navigator.share({title: '오늘의 TBM 안전점검', text: txt}).catch(function(){});
+  } else {
+    doCopy();
+  }
+}
+
+/* ================= sheet ================= */
+function closeSheet(){
+  var w = $('.sheet-wrap');
+  if (w && w.parentNode) w.parentNode.removeChild(w);
+  document.body.style.overflow = '';
+}
+function openSheet(title, bodyHtml){
+  closeSheet();
+  var w = document.createElement('div');
+  w.className = 'sheet-wrap';
+  w.innerHTML = '<div class="sheet-bg"></div><div class="sheet" role="dialog" aria-modal="true">' +
+    '<div class="sheet-h"><h3>' + esc(title) + '</h3><button class="sheet-x" aria-label="닫기">✕</button></div>' +
+    '<div class="sheet-b">' + bodyHtml + '</div></div>';
+  document.body.appendChild(w);
+  $('.sheet-bg', w).addEventListener('click', closeSheet);
+  $('.sheet-x', w).addEventListener('click', closeSheet);
+  document.body.style.overflow = 'hidden';
+  return w;
+}
+
+/* ================= global clicks ================= */
+document.addEventListener('click', function(e){
+  var t = e.target.closest ? e.target.closest('[data-act],[data-city],[data-proc],[data-chk],[data-delchk],[data-regdone],[data-regedit],[data-dellog],[data-q]') : null;
+  if (!t) return;
+
+  var act = t.getAttribute('data-act');
+  if (act === 'copy'){ doCopy(); return; }
+  if (act === 'share'){ doShare(); return; }
+  if (act === 'criteria'){ criteriaSheet(); return; }
+  if (act === 'addchk'){ addCheckSheet(); return; }
+  if (act === 'addreg'){ regEditSheet(null); return; }
+  if (act === 'go1'){ showTab(1); return; }
+
+  var city = t.getAttribute('data-city');
+  if (city){
+    var c = CITIES.filter(function(x){ return x.k === city; })[0];
+    if (c) measureWx(c.lat, c.lon, c.name, c.k);
+    return;
+  }
+  var proc = t.getAttribute('data-proc');
+  if (proc){
+    S.process = {date: todayKey(), key: proc};
+    store.set('tbm.process', S.process);
+    renderProcGrid(); renderProcTop(); renderChecklist(); renderWx(); renderSummary();
+    toast(PACKS[proc].name + ' 위험요인을 불러왔습니다', 'ok');
+    return;
+  }
+  var chk = t.getAttribute('data-chk');
+  if (chk){ toggleCheck(chk); return; }
+  var dchk = t.getAttribute('data-delchk');
+  if (dchk){
+    var p = currentProcess(); if (!p) return;
+    var st = loadCheck(p, todayKey());
+    st.custom = st.custom.filter(function(x){ return x.id !== dchk; });
+    st.checked = st.checked.filter(function(x){ return x !== dchk; });
+    store.set(checkKey(p, todayKey()), st);
+    renderChecklist(); renderSummary();
+    return;
+  }
+  var regdone = t.getAttribute('data-regdone');
+  if (regdone){
+    S.regular.forEach(function(it){ if (it.id === regdone) it.status = it.status === 'done' ? 'open' : 'done'; });
+    saveRegular(); renderRegular(); renderSummary();
+    return;
+  }
+  var regedit = t.getAttribute('data-regedit');
+  if (regedit){ regEditSheet(regedit); return; }
+  var dellog = t.getAttribute('data-dellog');
+  if (dellog){
+    var w = openSheet('서명 이력 삭제', '<p style="font-size:17px;font-weight:800;margin:0 0 16px">이 서명 기록을 지울까요? 지우면 되돌릴 수 없습니다.</p>' +
+      '<button class="btn btn-dark" id="dlYes">삭제하기</button><button class="btn btn-sm btn-line" id="dlNo">그대로 두기</button>');
+    $('#dlNo', w).addEventListener('click', closeSheet);
+    $('#dlYes', w).addEventListener('click', function(){
+      saveLogs(S.logs.filter(function(l){ return l.id !== dellog; }));
+      closeSheet(); renderLogs(); renderRank(); renderSummary();
+      toast('삭제했습니다');
+    });
+    return;
+  }
+  var q = t.getAttribute('data-q');
+  if (q && t.getAttribute('data-c') !== null){ answerQuiz(Number(q), Number(t.getAttribute('data-c'))); return; }
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if (el && el.getAttribute && el.getAttribute('data-regphoto')){
+    var id = el.getAttribute('data-regphoto');
+    var f = el.files && el.files[0];
+    if (!f) return;
+    compressImage(f, 700, 0.6).then(function(u){
+      S.regular.forEach(function(it){ if (it.id === id) it.photo = u; });
+      saveRegular(); renderRegular(); renderSummary();
+      toast('증빙사진을 첨부했습니다', 'ok');
+    }).catch(function(){ toast('사진을 처리하지 못했습니다'); });
+  }
+});
+
+/* ================= boot ================= */
+function renderHeader(){
+  var d = new Date();
+  $('#todayLabel').textContent = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + WD(d) + '요일';
+  var chip = $('#statusChip');
+  var v = (S.weather && S.weather.data && S.weather.date === todayKey()) ? judge(S.weather.data) : null;
+  chip.className = 'chip' + (v ? ' ' + (v.level === 'amber' ? 'amber' : v.level) : '');
+  chip.textContent = v ? v.emoji + ' ' + v.title.replace(/^.. /, '') : '⚪ 점검 전';
+}
+
+function bindInputs(){
+  var sn = $('#signName'), st = $('#signTeam');
+  if (sn){
+    sn.value = S.name || '';
+    sn.addEventListener('change', function(){ S.name = sn.value.trim(); store.set('tbm.name', S.name); renderRank(); });
+  }
+  if (st){
+    st.value = S.team || '';
+    st.addEventListener('change', function(){ S.team = st.value.trim(); store.set('tbm.team', S.team); });
+  }
+}
+
+function boot(){
+  renderHeader();
+  renderCities();
+  renderWx();
+  renderSummary();
+  renderSchedule();
+  renderProcGrid();
+  renderProcTop();
+  renderChecklist();
+  renderRegular();
+  renderLogs();
+  renderQuiz();
+  renderReports();
+  renderRank();
+  bindInputs();
+
+  var tab = '1';
+  try { tab = sessionStorage.getItem('tbm.tab') || '1'; } catch(e){}
+  showTab(tab);
+  window.addEventListener('resize', function(){ if ($('#tab3').classList.contains('active')) ensureSig(); });
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden && S.weather && S.weather.date !== todayKey()) renderHeader();
+  });
+}
+boot();
+})();
+</script>
+</body>
+</html>
