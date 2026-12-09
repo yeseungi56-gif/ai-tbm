@@ -44,13 +44,17 @@
 - JSON은 `[{"date":"2026-12-10","process":"굴착/토공","task":"터파기","place":"B구역"}]` 형태입니다.
 - 공정 이름의 낱말(비계, 굴착, 크레인, 용접, 전기, 도장/밀폐)로 위험요인 묶음이 자동으로 골라집니다.
 
+## 공개 주소
+
+**<https://ai-tbm-ti8g.vercel.app>** — 현장에 이 주소를 공유하면 됩니다.
+앱 안의 카톡 요약, PDF·인쇄 서류 하단에도 이 주소가 찍힙니다.
+`main` 브랜치에 push하면 Vercel이 자동으로 다시 배포합니다.
+
 ## 배포 (Vercel, 1분)
 
-1. <https://vercel.com/new> 접속 → **Import Git Repository** → `tbm-safety` 선택
+1. <https://vercel.com/new> 접속 → **Import Git Repository** → `ai-tbm` 선택
 2. Framework Preset: **Other** (그대로 두기) → **Deploy**
-3. 나온 주소(`https://tbm-safety-xxxx.vercel.app`)를 카톡 오픈채팅방에 공유
-
-> GitHub Pages로도 바로 열립니다: <https://yeseungi56-gif.github.io/tbm-safety/>
+3. 나온 주소를 카톡 오픈채팅방에 공유
 
 ## 데이터는 어디에 저장되나요
 
