@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>현장 TBM 안전점검</title>
 <meta name="theme-color" content="#FFD400">
-<meta name="description" content="현장 작업자용 TBM 안전점검 — 오늘 날씨·작업중지 판정, 수시·정기 위험성평가, 서명 이력, 안전퀴즈·아차사고 신고">
+<meta name="description" content="현장 작업자용 TBM 안전점검 — 오늘 날씨·작업중지 판정, 현재 공종 수시 위험성평가(위험성평가표 사진·PDF·한글 자동 인식), 서명 이력, 안전퀴즈·아차사고 신고">
 <style>
 :root{
   --y:#FFD400; --y-deep:#E4BB00;
@@ -336,7 +336,7 @@ nav.tabs button.active{color:var(--fg);box-shadow:inset 0 4px 0 var(--y)}
     </div>
 
     <div id="checkWrap"></div>
-    <div id="regWrap"></div>
+    <div id="riskWrap"></div>
   </section>
 
     <!-- ========== TAB 3 ========== -->
@@ -521,14 +521,6 @@ var PACKS = {
     ]}
 };
 
-var REG_DEFAULT = [
-  {id:'rg1', h:'3층 개구부 안전난간 일부 미설치', a:'개구부 덮개·난간 즉시 설치', who:'안전관리자', status:'open'},
-  {id:'rg2', h:'굴착기 후진 경보음 작동 불량', a:'경보음·후방카메라 수리, 유도자 배치', who:'장비반장', status:'open'},
-  {id:'rg3', h:'작업자 안전대 미착용 사례 발생', a:'TBM 시 안전대 착용 확인·서명 받기', who:'팀장', status:'done'},
-  {id:'rg4', h:'자재 적재 높이 초과로 낙하 위험', a:'적재 높이 1.5m 이하 유지, 결속 상태 점검', who:'자재반', status:'open'},
-  {id:'rg5', h:'분전함 임시배선 정리 미흡', a:'케이블 정리, 누전차단기 점검', who:'전기반', status:'done'}
-];
-
 var PROQ = {
   scaffold: [
     {id:'sc-q1', q:'비계·고소작업에서 안전대(하네스)를 거는 곳으로 맞는 곳은?',
@@ -612,7 +604,6 @@ var S = {
   customProc: store.get('tbm.customproc', {}),
   doc: store.get('tbm.doc.' + todayKey(), null),
   docOpen: false,
-  regular: store.get('tbm.regular', null),
   logs: store.get('tbm.logs', []),
   reports: store.get('tbm.reports', []),
   quiz: store.get('tbm.quiz.' + todayKey(), null)
@@ -621,11 +612,9 @@ if (!S.customProc || typeof S.customProc !== 'object') S.customProc = {};
 if (!S.doc || typeof S.doc !== 'object') S.doc = {};
 if (!Array.isArray(S.logs)) S.logs = [];
 if (!Array.isArray(S.reports)) S.reports = [];
-if (!Array.isArray(S.regular) || !S.regular.length) S.regular = REG_DEFAULT.map(function(x){ return Object.assign({}, x); });
 
 var pendingPhoto = null;
 var sigDirty = false;
-
 /* ================= tabs ================= */
 function showTab(n){
   $$('.tab').forEach(function(t){ t.classList.remove('active'); });
@@ -1097,7 +1086,7 @@ function setSchedule(rows, name, extra){
   store.set('tbm.schedule', S.schedule);
   store.set('tbm.schedimg', S.schedImg || null);
   renderSchedStatus();
-  renderSchedule(); renderProcTop(); renderProcGrid(); renderChecklist(); renderWx(); renderQuiz(); renderDoc(); renderRank();
+  renderSchedule(); renderProcTop(); renderProcGrid(); renderChecklist(); renderRisk(); renderWx(); renderQuiz(); renderDoc(); renderRank();
   return true;
 }
 function todayRows(){
@@ -1127,7 +1116,7 @@ function currentProcess(){
 function pickProcess(key){
   S.process = {date: todayKey(), key: key};
   store.set('tbm.process', S.process);
-  renderProcGrid(); renderProcTop(); renderChecklist(); renderWx(); renderQuiz(); renderDoc();
+  renderProcGrid(); renderProcTop(); renderChecklist(); renderRisk(); renderWx(); renderQuiz(); renderDoc();
   toast(packOf(key).name + ' 위험요인을 불러왔습니다', 'ok');
 }
 function pickCustomProcess(name){
@@ -1453,19 +1442,27 @@ function renderChecklist(){
     return;
   }
   var t = todayKey();
-  var st = loadCheck(p, t);
-  var pk = packOf(p);
-  var total = pk.items.length + st.custom.length;
-  var done = st.checked.length;
+  var all = allCheckItems(p, t);
+  var pk = all.pk, st = all.st, rdoc = all.rdoc;
+  var total = all.items.length;
+  var done = all.items.filter(function(it){ return st.checked.indexOf(it.id) >= 0; }).length;
   var pct = total ? Math.round(done / total * 100) : 0;
   var html = '<div class="sec" style="margin-top:22px"><span class="num" style="background:var(--green);color:#fff">✓</span><h2>수시 위험성평가</h2></div>';
   html += '<div class="card"><div class="card-h">' + esc(pk.name) + ' · 오늘 위험요인 체크</div>';
   html += '<div class="bar"><i style="width:' + pct + '%;background:' + (done === total && total ? 'var(--green)' : 'var(--y-deep)') + '"></i></div>';
   html += '<div class="bar-lbl"><span>확인 ' + done + ' / ' + total + '</span><span>' + pct + '%</span></div>';
+  if (rdoc) html += '<div class="mini-list" style="margin:0 0 8px">📄 ' + esc(rdoc.fname) + ' 에서 읽은 위험요인 <b>' + rdoc.items.length + '건</b></div>';
   pk.items.forEach(function(it){
     var on = st.checked.indexOf(it.id) >= 0;
     html += '<div class="chk-item"><div class="chk-txt"><div class="chk-h">' + esc(it.h) + '</div><div class="chk-a">→ ' + esc(it.a) + '</div></div>' +
       '<button class="chk' + (on ? ' on' : '') + '" data-chk="' + it.id + '">' + (on ? '✅ 확인' : '확인 필요') + '</button></div>';
+  });
+  (rdoc ? rdoc.items : []).forEach(function(it){
+    var on = st.checked.indexOf(it.id) >= 0;
+    html += '<div class="chk-item"><div class="chk-txt"><div class="chk-h">📄 ' + esc(it.h) + '</div>' +
+      (it.a ? '<div class="chk-a">→ ' + esc(it.a) + '</div>' : '') + '</div>' +
+      '<button class="chk' + (on ? ' on' : '') + '" data-chk="' + it.id + '">' + (on ? '✅ 확인' : '확인 필요') + '</button>' +
+      '<button class="chk-del" data-delrisk="' + it.id + '">✕</button></div>';
   });
   st.custom.forEach(function(it){
     var on = st.checked.indexOf(it.id) >= 0;
@@ -1508,59 +1505,630 @@ function addCheckSheet(){
   });
 }
 
-/* ================= regular assessment ================= */
-function saveRegular(){ store.set('tbm.regular', S.regular); }
-function renderRegular(){
-  var box = $('#regWrap');
-  var done = S.regular.filter(function(x){ return x.status === 'done'; }).length;
-  var total = S.regular.length;
-  var pct = total ? Math.round(done / total * 100) : 0;
-  var html = '<div class="sec" style="margin-top:22px"><span class="num" style="background:var(--amber);color:#fff">↻</span><h2>정기 위험성평가 이행</h2></div>';
-  html += '<div class="card"><div class="card-h">개선요인 이행 점검</div>';
-  html += '<div class="bar"><i style="width:' + pct + '%;background:' + (done === total && total ? 'var(--green)' : 'var(--amber)') + '"></i></div>';
-  html += '<div class="bar-lbl"><span>이행완료 ' + done + ' / ' + total + '</span><span>' + pct + '%</span></div>';
-  S.regular.forEach(function(it){
-    var isDone = it.status === 'done';
-    html += '<div class="reg' + (isDone ? ' done' : '') + '">' +
-      '<div class="reg-h">' + esc(it.h) + '</div>' +
-      '<div class="reg-a">→ ' + esc(it.a || '개선대책 없음') + '</div>' +
-      '<div class="reg-meta"><span>👤 ' + esc(it.who || '담당자 미지정') + '</span>' +
-        (it.memo ? '<span>📝 ' + esc(it.memo) + '</span>' : '') + '</div>' +
-      (it.photo ? '<img class="thumb" src="' + it.photo + '" alt="이행 사진">' : '') +
-      '<div class="reg-btns">' +
-        '<button class="pill' + (isDone ? ' on' : '') + '" data-regdone="' + it.id + '">' + (isDone ? '✅ 이행완료' : '⏳ 미조치') + '</button>' +
-        '<label class="pill ghost" for="regph_' + it.id + '">📷 증빙사진</label>' +
-        '<input type="file" id="regph_' + it.id + '" accept="image/*" capture="environment" hidden data-regphoto="' + it.id + '">' +
-        '<button class="pill ghost" data-regedit="' + it.id + '">✏️ 수정</button>' +
-      '</div></div>';
+/* ================= 수시 위험성평가 (현재 공종) =================
+   현장 위험성평가표(사진 · PDF · 한글 HWPX/HWP)를 올리면
+   지금 선택한 공종의 위험요인·개선대책을 읽어 확인 목록에 채웁니다.
+   사진은 뭉개지기 쉬우므로 서버(미니앱)에서는 보정 후 OCR,
+   웹에서는 브라우저 OCR(Tesseract.js kor+eng)로 읽습니다. */
+var RISK_CDN_TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+var RISK_CDN_PDF = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+var pendingRisk = null;
+
+function riskKey(p, d){ return 'tbm.risk.' + d + '.' + p; }
+function loadRiskDoc(p, d){
+  var r = store.get(riskKey(p, d), null);
+  return (r && Array.isArray(r.items) && r.items.length) ? r : null;
+}
+function saveRiskDoc(p, d, v){ store.set(riskKey(p, d), v); }
+function riskDocInfo(p, d){ return loadRiskDoc(p, d); }
+
+function allCheckItems(p, t){
+  var pk = packOf(p), st = loadCheck(p, t), rdoc = loadRiskDoc(p, t);
+  return {
+    pk: pk, st: st, rdoc: rdoc,
+    items: pk.items
+      .concat(rdoc ? rdoc.items : [])
+      .concat(st.custom)
+  };
+}
+
+/* ---- 위험요인/개선대책 글자 해석 (서버와 같은 규칙) ---- */
+var K_HEADER_H = /유해\s*[·,\s]?\s*위험\s*요인|위험\s*요인|위험요소/;
+var K_HEADER_A = /개선\s*대책|감소\s*대책|위험성\s*감소|대책|조치\s*사항|개선\s*방안/;
+var K_ACTION = /확인|설치|착용|점검|보수|교체|통제|배치|실시|유지|제거|측정|환기|중지|교육|서명|결속|고정|차단|격리|비치|사용|운행|보강|정리|감시|신호|표지|덮개|난간|방호/;
+var K_RISK = /위험|불량|미비|미실시|미착용|미설치|초과|누출|파손|추락|감전|화재|붕괴|협착|낙하|전도|중독|결핍|깔림|충돌|전복|폭발|유해|손상|파열|이탈|과부하|결함/;
+
+function kClean(s){
+  return String(s == null ? '' : s).replace(/\s+/g, ' ').replace(/^[\s·•\-|→:;,.ㆍ]+|[\s·•\-|→:;,.ㆍ]+$/g, '');
+}
+function kHan(s){ return (String(s || '').match(/[가-힣]/g) || []).length; }
+function kGoodH(s){
+  s = kClean(s);
+  if (s.length < 4 || s.length > 80) return false;
+  if (!kHan(s)) return false;
+  if (K_HEADER_H.test(s) && s.length <= 12) return false;
+  return true;
+}
+function kGoodA(s){
+  s = kClean(s);
+  return s.length >= 3 && s.length <= 100 && !!kHan(s);
+}
+function kPlausible(it){
+  var h = kClean(it.h), a = kClean(it.a);
+  if (h === a) return false;
+  var dense = h.replace(/\s/g, '');
+  if (kHan(h) < 4 || kHan(a) < 3) return false;
+  if (kHan(h) / Math.max(1, dense.length) < 0.5) return false;
+  var letters = (h.match(/[A-Za-z]/g) || []).length;
+  if (letters > Math.max(6, dense.length * 0.35)) return false;
+  return true;
+}
+function kGridItems(grid){
+  var rows = (grid || []).map(function(r){ return r.map(kClean); }).filter(function(r){
+    return r.some(function(c){ return c; });
   });
-  html += '<button class="btn btn-sm btn-line" data-act="addreg" style="margin-top:10px">➕ 개선요인 추가</button>';
+  if (rows.length < 2) return {items: [], header: false};
+  var wide = rows.some(function(r){ return r.filter(Boolean).length >= 2; });
+  var hi = 0, ai = wide ? 1 : 0, headerIdx = -1;
+  for (var i = 0; i < Math.min(6, rows.length); i++){
+    var r = rows[i], hc = null, ac = null;
+    for (var j = 0; j < r.length; j++){
+      if (!r[j]) continue;
+      if (hc === null && K_HEADER_H.test(r[j])) hc = j;
+      else if (ac === null && K_HEADER_A.test(r[j])) ac = j;
+    }
+    if (hc !== null && ac !== null && hc !== ac){ hi = hc; ai = ac; headerIdx = i; break; }
+  }
+  var items = [];
+  for (var q = headerIdx + 1; q < rows.length; q++){
+    var row = rows[q];
+    var h = row[hi] || '', a = row[ai] || '';
+    if (!a){
+      a = row.filter(function(c, k){ return c && k !== hi; }).slice(0, 2).join(' ');
+    }
+    if (kGoodH(h) && kGoodA(a)) items.push({h: kClean(h).slice(0, 80), a: kClean(a).slice(0, 100)});
+  }
+  return {items: items, header: headerIdx >= 0};
+}
+function kTextItems(text){
+  var items = [], header = false, pending = '';
+  String(text || '').split('\n').forEach(function(raw){
+    if (!raw.replace(/\s/g, '')) return;
+    if (K_HEADER_H.test(raw) || K_HEADER_A.test(raw)) header = true;
+    var parts = raw.split(/\s{2,}|\t|\||→|⇒|›|•/).map(kClean).filter(Boolean);
+    if (parts.length >= 2 && kGoodH(parts[0]) && kGoodA(parts[1])){
+      items.push({h: parts[0].slice(0, 80), a: parts[1].slice(0, 100)});
+      pending = '';
+      return;
+    }
+    if (parts.length === 1){
+      var p = parts[0];
+      if (K_HEADER_H.test(p) || K_HEADER_A.test(p)) return;
+      if (K_ACTION.test(p) && pending){
+        items.push({h: pending.slice(0, 80), a: p.slice(0, 100)});
+        pending = '';
+      } else if (K_RISK.test(p) && kGoodH(p)) pending = p;
+      else pending = '';
+    }
+  });
+  return {items: items, header: header};
+}
+function kGridFromWords(words, ratio){
+  ratio = ratio || 2.2;
+  words = (words || []).filter(function(w){ return w && w.text; });
+  if (!words.length) return [];
+  var hs = words.map(function(w){ return w.h || (w.bbox ? w.bbox.y1 - w.bbox.y0 : 0); }).sort(function(a, b){ return a - b; });
+  var lh = hs[Math.floor(hs.length * 0.6)] || 20;
+  var ws = words.map(function(w){
+    return {
+      t: w.text,
+      x: w.x != null ? w.x : w.bbox.x0,
+      y: w.y != null ? w.y : w.bbox.y0,
+      w: w.w != null ? w.w : (w.bbox.x1 - w.bbox.x0),
+      h: w.h != null ? w.h : (w.bbox.y1 - w.bbox.y0)
+    };
+  });
+  ws.sort(function(a, b){ return (a.y + a.h / 2) - (b.y + b.h / 2); });
+  var lines = [], cur = [];
+  ws.forEach(function(w){
+    var cy = w.y + w.h / 2;
+    if (cur.length && Math.abs(cy - (cur[cur.length - 1].y + cur[cur.length - 1].h / 2)) > lh * 0.65){
+      lines.push(cur); cur = [];
+    }
+    cur.push(w);
+  });
+  if (cur.length) lines.push(cur);
+  var grid = [];
+  lines.forEach(function(ln){
+    ln.sort(function(a, b){ return a.x - b.x; });
+    var cells = [], buf = [];
+    function cellText(list){
+      var out = '', gaps = [];
+      for (var i = 1; i < list.length; i++) gaps.push(list[i].x - (list[i-1].x + list[i-1].w));
+      var sorted = gaps.slice().sort(function(a, b){ return a - b; });
+      var med = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
+      var thr = Math.max(lh * 0.25, med * 1.45);
+      for (var j = 0; j < list.length; j++){
+        if (j) out += (list[j].x - (list[j-1].x + list[j-1].w)) > thr ? ' ' : '';
+        out += list[j].t;
+      }
+      return out;
+    }
+    ln.forEach(function(w){
+      if (buf.length){
+        var prev = buf[buf.length - 1];
+        if (w.x - (prev.x + prev.w) > lh * ratio){
+          cells.push(cellText(buf));
+          buf = [];
+        }
+      }
+      buf.push(w);
+    });
+    if (buf.length) cells.push(cellText(buf));
+    if (cells.length) grid.push(cells);
+  });
+  return grid;
+}
+function kDedup(items){
+  var seen = {}, out = [];
+  items.forEach(function(it){
+    var k = String(it.h).replace(/[^0-9A-Za-z가-힣]/g, '').slice(0, 30);
+    if (k && !seen[k]){ seen[k] = 1; out.push(it); }
+  });
+  return out.slice(0, 14);
+}
+function kRiskFromBlocks(blocks, words, strict){
+  var items = [], lines = [], header = false;
+  (blocks || []).forEach(function(b){
+    if (b.t === 'tbl'){
+      var r = kGridItems(b.x);
+      header = header || r.header;
+      items = items.concat(r.items);
+      if (!r.items.length) (b.x || []).forEach(function(row){ lines.push(row.filter(Boolean).join(' ')); });
+    } else {
+      lines.push(String(b.x || ''));
+    }
+  });
+  if (items.length < 2 && words && words.length){
+    var g = kGridFromWords(words);
+    if (g.length){
+      var r2 = kGridItems(g);
+      header = header || r2.header;
+      if (r2.items.length > items.length) items = r2.items;
+      else if (!items.length) g.forEach(function(row){ lines.push(row.join('  ')); });
+    }
+  }
+  if (items.length < 2){
+    var r3 = kTextItems(lines.join('\n'));
+    header = header || r3.header;
+    items = items.concat(r3.items);
+  }
+  items = items.filter(kPlausible);
+  if (strict && !header) items = [];
+  return kDedup(items);
+}
+
+/* ---- 화면 ---- */
+function riskStatus(html, kind){
+  var box = $('#riskStatus');
+  if (!box) return;
+  if (html == null){ box.innerHTML = ''; return; }
+  var style = '';
+  if (kind === 'ok') style = 'background:var(--green-bg);border-color:var(--green);color:var(--green)';
+  else if (kind === 'warn') style = 'background:#fff7e6;border-color:#e0a800;color:#7a5200';
+  else if (kind === 'err') style = 'background:#fdecec;border-color:#d9534f;color:#a12622';
+  box.innerHTML = '<div class="hintbox" style="' + style + '">' + html + '</div>';
+}
+function riskAlert(msg, kind){
+  riskStatus('⚠️ ' + msg, kind || 'err');
+}
+
+function renderRisk(){
+  var box = $('#riskWrap');
+  if (!box) return;
+  var p = currentProcess(), t = todayKey();
+  var pk = p ? packOf(p) : null;
+  var rdoc = p ? loadRiskDoc(p, t) : null;
+  var html = '<div class="sec" style="margin-top:22px"><span class="num" style="background:var(--amber);color:#fff">↻</span><h2>수시 위험성평가</h2></div>';
+  html += '<div class="card"><div class="card-h">' +
+    (pk ? pk.emoji + ' ' + esc(pk.name) + ' · 위험성평가표 불러오기' : '오늘 공정을 먼저 골라 주세요') + '</div>';
+  if (!p){
+    html += '<p class="hint">공정을 고르면 그 공정의 위험성평가표(사진·PDF·한글)를 올려 <b>위험요인·개선대책을 자동으로</b> 채울 수 있습니다.</p>';
+  } else {
+    html += '<p class="hint">현장 <b>위험성평가표</b>를 올리면 <b>' + esc(pk.name) + '</b> 공정의 위험요인·개선대책을 읽어 아래 확인 목록에 채웁니다.<br>' +
+      '사진은 글자가 뭉개질 수 있어 <b>밝은 곳에서 표가 화면에 크게</b> 차도록 찍어 주세요.</p>';
+    html += '<label class="photobtn" for="riskPhoto">📷 위험성평가표 사진 찍기</label>';
+    html += '<input type="file" id="riskPhoto" accept="image/*" capture="environment" hidden>';
+    html += '<label class="btn btn-sm" for="riskFile">📎 위험성평가표 파일 올리기 <small style="font-weight:800;font-size:14px">(PDF · 한글 · 사진)</small></label>';
+    html += '<input type="file" id="riskFile" accept=".pdf,.hwpx,.hwp,image/*,application/pdf" hidden>';
+  }
+  html += '<div id="riskStatus"></div>';
+  if (rdoc){
+    html += '<div style="margin-top:10px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg)">' +
+      '<div style="font-size:14px;font-weight:900">📄 ' + esc(rdoc.fname || '위험성평가표') + '</div>' +
+      '<div style="font-size:13px;font-weight:700;color:var(--muted);margin-top:3px">' +
+        esc(pk ? pk.name : '') + ' 위험요인 <b>' + rdoc.items.length + '건</b>을 확인 목록에 채웠습니다' +
+        (rdoc.ocr ? ' · 사진 인식 ' + (rdoc.ocr.conf || 0) + '%' : '') + '</div>' +
+      '<button class="pill ghost" data-act="riskclear" style="margin-top:8px">표에서 읽은 항목 지우기</button>' +
+      '</div>';
+  }
   html += '</div>';
   box.innerHTML = html;
+  bindRiskInputs();
 }
-function regEditSheet(id){
-  var it = id ? S.regular.filter(function(x){ return x.id === id; })[0] : null;
-  var w = openSheet(it ? '개선요인 수정' : '개선요인 추가', '' +
-    '<label class="fl">위험요인</label><input class="inp" id="rgH" value="' + esc(it ? it.h : '') + '" placeholder="예: 개구부 난간 미설치">' +
-    '<label class="fl">개선대책</label><input class="inp" id="rgA" value="' + esc(it ? it.a : '') + '" placeholder="예: 덮개·난간 즉시 설치">' +
-    '<label class="fl">담당자</label><input class="inp" id="rgW" value="' + esc(it ? it.who : '') + '" placeholder="예: 안전관리자">' +
-    '<label class="fl">메모 (선택)</label><input class="inp" id="rgM" value="' + esc(it ? (it.memo || '') : '') + '" placeholder="예: 12/12 완료 예정">' +
-    '<button class="btn btn-primary" id="rgSave" style="margin-top:16px">저장</button>' +
-    (it ? '<button class="btn btn-sm btn-line" id="rgDel" style="margin-top:8px;color:var(--red)">이 항목 삭제</button>' : ''));
-  $('#rgSave', w).addEventListener('click', function(){
-    var h = $('#rgH', w).value.trim();
-    if (!h){ toast('위험요인을 적어 주세요'); return; }
-    var a = $('#rgA', w).value.trim(), who = $('#rgW', w).value.trim(), memo = $('#rgM', w).value.trim();
-    if (it){ it.h = h; it.a = a; it.who = who; it.memo = memo; }
-    else S.regular.push({id: 'r' + uid(), h: h, a: a, who: who, memo: memo, status: 'open'});
-    saveRegular(); closeSheet(); renderRegular(); renderDoc();
-    toast('저장했습니다', 'ok');
+
+function bindRiskInputs(){
+  var ph = $('#riskPhoto');
+  if (ph) ph.addEventListener('change', function(e){
+    var f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (f) handleRiskFile(f);
   });
-  if (it) $('#rgDel', w).addEventListener('click', function(){
-    S.regular = S.regular.filter(function(x){ return x.id !== it.id; });
-    saveRegular(); closeSheet(); renderRegular(); renderDoc();
-    toast('삭제했습니다');
+  var fi = $('#riskFile');
+  if (fi) fi.addEventListener('change', function(e){
+    var f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (f) handleRiskFile(f);
   });
+}
+
+function riskExt(name){ var m = String(name || '').toLowerCase().match(/\.[^.]+$/); return m ? m[0] : ''; }
+function isImageFile(f){
+  return /^image\//.test(f.type || '') || /\.(jpe?g|png|webp|heic|bmp|gif)$/.test(riskExt(f.name));
+}
+
+function handleRiskFile(file){
+  var p = currentProcess();
+  if (!p){ riskAlert('오늘 공정을 먼저 골라 주세요.'); return; }
+  var ext = riskExt(file.name);
+  var img = isImageFile(file);
+  riskStatus('⏳ <b>' + esc(file.name || '위험성평가표') + '</b> 읽는 중...' + (img ? '<br>사진 글자를 인식하는 중입니다(몇 초 걸립니다).' : ''), 'warn');
+
+  if (MINI){
+    if (img){
+      prepOcrBlob(file).then(function(blob){ uploadRisk(blob, 'risk_photo.jpg'); })
+        .catch(function(){ riskAlert('사진을 처리하지 못했습니다. 다시 찍어 주세요.'); });
+    } else if (file.size > UPLOAD_CAP){
+      riskAlert('파일이 커서(' + Math.round(file.size / 1024) + 'KB) 미니앱으로 올릴 수 없습니다(최대 170KB).<br>' +
+        '한글에서 <b>PDF로 저장</b>하거나 표 부분만 사진으로 찍어 주세요.', 'warn');
+    } else {
+      uploadRisk(file, file.name || 'risk');
+    }
+    return;
+  }
+
+  /* 웹(브라우저) — 서버 없이 이 기기에서 읽습니다 */
+  if (img) return browserRiskOcr(file);
+  if (ext === '.hwpx') return clientRiskHwpx(file);
+  if (ext === '.pdf') return browserRiskPdf(file);
+  riskAlert('한글(HWP) 파일은 <b>피클 미니앱</b>에서 열면 자동으로 읽힙니다.<br>PDF·HWPX·사진으로 올려 주세요.', 'warn');
+}
+
+/* 사진을 OCR에 좋게(크게·선명하게) 준비 */
+function prepOcrBlob(file){
+  return new Promise(function(resolve, reject){
+    var fr = new FileReader();
+    fr.onload = function(){
+      var img = new Image();
+      img.onload = function(){
+        var targetW = 1600;
+        var sc = Math.min(3, Math.max(1, targetW / img.width));
+        var w = Math.max(1, Math.round(img.width * sc)), h = Math.max(1, Math.round(img.height * sc));
+        var cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        var x = cv.getContext('2d');
+        x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+        x.imageSmoothingEnabled = true;
+        try { x.imageSmoothingQuality = 'high'; } catch(e){}
+        x.drawImage(img, 0, 0, w, h);
+        var q = 0.75, url = cv.toDataURL('image/jpeg', q), guard = 0;
+        while (url.length * 0.75 > 165000 && guard < 6){
+          guard++;
+          q -= 0.1;
+          if (q < 0.4){ // 그래도 크면 폭을 줄입니다
+            w = Math.round(w * 0.85); h = Math.round(h * 0.85);
+            var cv2 = document.createElement('canvas');
+            cv2.width = w; cv2.height = h;
+            var x2 = cv2.getContext('2d');
+            x2.fillStyle = '#fff'; x2.fillRect(0, 0, w, h);
+            x2.drawImage(cv, 0, 0, w, h);
+            cv = cv2; q = 0.7;
+          }
+          url = cv.toDataURL('image/jpeg', Math.max(0.35, q));
+        }
+        var parts = url.split(',');
+        var mime = /data:([^;]+)/.exec(parts[0])[1];
+        var bin = atob(parts[1]), arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        resolve(new Blob([arr], {type: mime}));
+      };
+      img.onerror = function(){ reject(new Error('img')); };
+      img.src = fr.result;
+    };
+    fr.onerror = function(){ reject(new Error('read')); };
+    fr.readAsDataURL(file);
+  });
+}
+
+/* 미니앱: 서버가 읽습니다 */
+function uploadRisk(blob, name){
+  var p = currentProcess();
+  var fd = new FormData();
+  fd.append('file', blob, name || 'risk');
+  fd.append('process', p || '');
+  fd.append('processName', p ? packOf(p).name : '');
+  fetch('api/parse-risk', {method: 'POST', body: fd})
+    .then(function(r){ return r.json(); })
+    .then(function(j){ afterRiskParse(j, name); })
+    .catch(function(){ riskAlert('인식 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.'); });
+}
+
+/* 웹: 브라우저 OCR (Tesseract.js kor+eng) */
+function loadScript(src){
+  return new Promise(function(resolve, reject){
+    var s = document.createElement('script');
+    s.src = src; s.async = true;
+    s.onload = function(){ resolve(); };
+    s.onerror = function(){ reject(new Error('cdn')); };
+    document.head.appendChild(s);
+  });
+}
+
+function loadImageFromFile(file){
+  return new Promise(function(resolve, reject){
+    var fr = new FileReader();
+    fr.onload = function(){
+      var img = new Image();
+      img.onload = function(){ resolve(img); };
+      img.onerror = function(){ reject(new Error('img')); };
+      img.src = fr.result;
+    };
+    fr.onerror = function(){ reject(new Error('read')); };
+    fr.readAsDataURL(file);
+  });
+}
+
+/* 사진 → OCR용 캔버스 (2배 업스케일 · 대비 · 표선 제거)
+   표의 긴 선이 남아 있으면 Tesseract가 글자를 못 읽어서, 긴 가로/세로선을 지웁니다. */
+function prepOcrCanvas(im, targetW){
+  targetW = targetW || 2000;
+  var sc = Math.min(3, Math.max(1, targetW / im.width));
+  var w = Math.round(im.width * sc), h = Math.round(im.height * sc);
+  var cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  var x = cv.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+  try { x.imageSmoothingQuality = 'high'; } catch(e){}
+  x.drawImage(im, 0, 0, w, h);
+  var imd = x.getImageData(0, 0, w, h);
+  var a = imd.data, i, j, g, sum = 0;
+  for (i = 0; i < a.length; i += 4){
+    g = 0.299*a[i] + 0.587*a[i+1] + 0.114*a[i+2];
+    g = (g - 128) * 1.6 + 128;
+    a[i] = a[i+1] = a[i+2] = g < 0 ? 0 : (g > 255 ? 255 : g);
+    sum += a[i];
+  }
+  var thr = (sum / (a.length / 4)) * 0.92;
+  var dark = new Uint8Array(w * h);
+  for (i = 0, j = 0; i < a.length; i += 4, j++) dark[j] = a[i] < thr ? 1 : 0;
+  var minH = Math.max(30, Math.floor(w * 0.18)), y, xx, run, startAt, k;
+  for (y = 0; y < h; y++){
+    run = 0; startAt = 0;
+    for (xx = 0; xx <= w; xx++){
+      var d = xx < w ? dark[y*w + xx] : 0;
+      if (d){ if (!run) startAt = xx; run++; }
+      else { if (run >= minH) for (k = startAt; k < startAt + run; k++) dark[y*w + k] = 0; run = 0; }
+    }
+  }
+  var minV = Math.max(30, Math.floor(h * 0.18)), col, yy, run2, s2, k2;
+  for (col = 0; col < w; col++){
+    run2 = 0; s2 = 0;
+    for (yy = 0; yy <= h; yy++){
+      var d2 = yy < h ? dark[yy*w + col] : 0;
+      if (d2){ if (!run2) s2 = yy; run2++; }
+      else { if (run2 >= minV) for (k2 = s2; k2 < s2 + run2; k2++) dark[k2*w + col] = 0; run2 = 0; }
+    }
+  }
+  for (i = 0, j = 0; i < a.length; i += 4, j++){
+    var v = dark[j] ? 0 : 255;
+    a[i] = a[i+1] = a[i+2] = v;
+  }
+  x.putImageData(imd, 0, 0);
+  return cv;
+}
+
+function browserRiskOcr(file){
+  var canvas = null;
+  loadScript(RISK_CDN_TESS).then(function(){
+    riskStatus('⏳ 사진을 선명하게 보정하는 중…', 'warn');
+    return loadImageFromFile(file);
+  }).then(function(im){
+    canvas = prepOcrCanvas(im, 2000);
+    riskStatus('⏳ 사진 글자를 인식하는 중입니다… (처음에는 인식 엔진을 내려받아 10~20초 걸립니다)', 'warn');
+    return Tesseract.createWorker('kor+eng');
+  }).then(function(worker){
+    return worker.setParameters({tessedit_pageseg_mode: '6', preserve_interword_spaces: '1'})
+      .then(function(){
+        return worker.recognize(canvas, {}, {blocks: true});
+      })
+      .then(function(res){
+        var words = [];
+        (res.data.blocks || []).forEach(function(b){
+          (b.paragraphs || []).forEach(function(pp){
+            (pp.lines || []).forEach(function(ln){
+              (ln.words || []).forEach(function(wd){ if (wd && wd.text) words.push(wd); });
+            });
+          });
+        });
+        if (!words.length && res.data.words) words = res.data.words;
+        worker.terminate();
+        return {words: words, conf: res.data.confidence || 0, text: res.data.text || ''};
+      }, function(err){ try { worker.terminate(); } catch(e){} throw err; });
+  }).then(function(r){
+    var han = kHan(r.text);
+    if (han < 5){
+      riskAlert('사진에서 글자를 거의 읽지 못했습니다.<br>밝은 곳에서 표가 화면에 크게 차도록 다시 찍거나, PDF·한글 파일로 올려 주세요.', 'err');
+      return;
+    }
+    if (r.conf < 50 || han < 15){
+      riskAlert('사진이 너무 흐려 글자를 제대로 읽지 못했습니다.<br>밝은 곳에서 표가 크게 차도록 다시 찍어 주세요.', 'err');
+      return;
+    }
+    var strict = (r.conf < 70 || han < 40);
+    var items = kRiskFromBlocks([{t: 'p', x: r.text}], r.words, strict);
+    if (!items.length){
+      riskAlert('글자는 읽었지만 <b>위험요인 / 개선대책</b> 표를 찾지 못했습니다.<br>표 부분만 크게 찍어 다시 올려 주세요.', 'err');
+      return;
+    }
+    afterRiskParse({
+      ok: true, kind: 'image', items: items, count: items.length,
+      ocr: {conf: Math.round(r.conf), hangul: han},
+      process: {detected: null, matched: false},
+      warnings: (strict ? [{code: 'low_confidence', message: '사진이 흐려 일부 글자가 정확하지 않을 수 있습니다. 아래 내용을 확인해 주세요.'}] : [])
+    }, file.name || '위험성평가표 사진');
+  }).catch(function(){
+    riskAlert('브라우저에서 사진 인식을 시작하지 못했습니다(인터넷 연결을 확인해 주세요).<br>' +
+      '<b>피클 미니앱</b>에서 열면 서버가 인식합니다.', 'err');
+  });
+}
+
+/* 웹: HWPX (한글) — 압축을 풀어 표·문단을 읽습니다 */
+function clientRiskHwpx(file){
+  file.arrayBuffer().then(unzipEntries).then(function(files){
+    var names = Object.keys(files).filter(function(n){ return /(^|\/)section\d+\.xml$/i.test(n); }).sort();
+    if (!names.length) throw new Error('no-section');
+    var dec = new TextDecoder(), blocks = [];
+    names.forEach(function(n){
+      var doc = new DOMParser().parseFromString(dec.decode(files[n]), 'application/xml');
+      if (doc.getElementsByTagName('parsererror').length) throw new Error('xml');
+      walkOwpml(doc.documentElement, blocks);
+    });
+    if (!blocks.length) throw new Error('empty');
+    var items = kRiskFromBlocks(blocks, null, false);
+    if (!items.length){
+      riskAlert('한글 문서에서 <b>위험요인 / 개선대책</b> 표를 찾지 못했습니다.<br>표 부분만 사진으로 찍어 올려 주세요.', 'err');
+      return;
+    }
+    afterRiskParse({ok: true, kind: 'hwpx', items: items, count: items.length,
+      warnings: []}, file.name);
+  }).catch(function(){
+    riskAlert('한글(HWPX) 파일을 읽지 못했습니다.<br>한글에서 <b>PDF로 저장</b>해 올리거나, 사진으로 찍어 주세요.', 'err');
+  });
+}
+
+/* 웹: PDF — pdf.js로 글자 추출 */
+function browserRiskPdf(file){
+  loadScript(RISK_CDN_PDF).then(function(){
+    if (!window.pdfjsLib) throw new Error('pdfjs');
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    return file.arrayBuffer();
+  }).then(function(buf){
+    return window.pdfjsLib.getDocument({data: buf}).promise;
+  }).then(function(pdf){
+    var pages = Math.min(4, pdf.numPages);
+    var jobs = [];
+    for (var i = 1; i <= pages; i++){
+      jobs.push(pdf.getPage(i).then(function(page){
+        return page.getTextContent().then(function(tc){
+          return {items: tc.items || [], vp: page.getViewport({scale: 1})};
+        });
+      }));
+    }
+    return Promise.all(jobs);
+  }).then(function(pages){
+    var words = [], lines = [];
+    pages.forEach(function(pg){
+      var byLine = {};
+      pg.items.forEach(function(it){
+        if (!it.str || !it.str.trim()) return;
+        var tr = it.transform || [1, 0, 0, 1, 0, 0];
+        var x = tr[4], y = pg.vp.height - tr[5];
+        var key = Math.round(y / 4);
+        (byLine[key] = byLine[key] || []).push({text: it.str, x: x, y: y, w: it.width || it.str.length * 5, h: it.height || 10});
+      });
+      Object.keys(byLine).forEach(function(k){ byLine[k].forEach(function(w){ words.push(w); }); });
+    });
+    if (!words.length){
+      riskAlert('PDF에서 글자를 찾지 못했습니다(스캔 이미지 PDF일 수 있습니다).<br>' +
+        '<b>피클 미니앱</b>에서 열면 스캔 PDF도 인식합니다.', 'warn');
+      return;
+    }
+    var items = kRiskFromBlocks([], words, false);
+    if (!items.length){
+      riskAlert('PDF에서 <b>위험요인 / 개선대책</b> 표를 찾지 못했습니다.<br>표 부분만 사진으로 찍어 올려 주세요.', 'err');
+      return;
+    }
+    afterRiskParse({ok: true, kind: 'pdf', items: items, count: items.length, warnings: []}, file.name);
+  }).catch(function(){
+    riskAlert('PDF를 읽지 못했습니다.<br><b>피클 미니앱</b>에서 열면 PDF도 읽습니다.', 'err');
+  });
+}
+
+/* ---- 인식 결과 확인 → 채우기 ---- */
+function afterRiskParse(j, fname){
+  var p = currentProcess();
+  if (!j || j.ok !== true){
+    var msg = (j && j.message) ? esc(j.message) : '위험성평가표를 인식하지 못했습니다.';
+    var tips = '<div style="margin-top:8px;font-size:14px;font-weight:700">· 밝은 곳에서 표가 화면에 크게 차도록 다시 찍기<br>' +
+      '· 표 부분만 잘라서 찍기<br>· 한글·PDF 원본 파일로 올리기</div>';
+    riskAlert(msg + tips, 'err');
+    return;
+  }
+  pendingRisk = {fname: fname || '위험성평가표', items: j.items || [], kind: j.kind,
+                 ocr: j.ocr || null, process: j.process || null, warnings: j.warnings || []};
+  var html = '<b>✅ 위험성평가표에서 위험요인 ' + pendingRisk.items.length + '건을 읽었습니다</b>';
+  if (pendingRisk.ocr) html += '<div style="margin-top:4px;font-size:13px">사진 인식 신뢰도 ' + (pendingRisk.ocr.conf || 0) + '%</div>';
+  html += '<div style="margin-top:8px;font-size:14px;line-height:1.5">';
+  pendingRisk.items.slice(0, 8).forEach(function(it){
+    html += '· <b>' + esc(it.h) + '</b><br>&nbsp;&nbsp;→ ' + esc(it.a) + '<br>';
+  });
+  if (pendingRisk.items.length > 8) html += '· 외 ' + (pendingRisk.items.length - 8) + '건<br>';
+  html += '</div>';
+  var warn = pendingRisk.warnings.filter(function(w){ return w.code !== 'process_unknown'; });
+  if (warn.length){
+    html += '<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff7e6;color:#7a5200;font-size:14px;font-weight:800">';
+    warn.forEach(function(w){ html += '⚠️ ' + esc(w.message) + '<br>'; });
+    html += '</div>';
+  }
+  html += '<button class="btn btn-primary btn-sm" data-act="riskapply" style="margin-top:10px">이 항목으로 채우기</button>';
+  var mism = pendingRisk.process && pendingRisk.process.detected && !pendingRisk.process.matched;
+  if (mism){
+    html += '<button class="btn btn-sm btn-line" data-act="riskswitch" data-key="' + esc(pendingRisk.process.detected) + '">' +
+      esc(pendingRisk.process.detectedName || '그 공정') + '으로 바꾸고 채우기</button>';
+  }
+  html += '<button class="btn btn-sm btn-line" data-act="riskcancel">취소</button>';
+  riskStatus(html, warn.length ? 'warn' : 'ok');
+}
+
+function applyRisk(){
+  var p = currentProcess(), t = todayKey();
+  if (!p || !pendingRisk) return;
+  var items = pendingRisk.items.slice(0, 14).map(function(it, i){
+    return {id: 'rd' + (i + 1), h: it.h, a: it.a};
+  });
+  saveRiskDoc(p, t, {
+    fname: pendingRisk.fname, at: Date.now(), kind: pendingRisk.kind,
+    ocr: pendingRisk.ocr, items: items
+  });
+  var n = items.length;
+  pendingRisk = null;
+  renderRisk(); renderChecklist(); renderDoc();
+  toast(n + '건을 수시 위험성평가에 채웠습니다', 'ok');
+}
+
+function clearRiskDoc(){
+  var p = currentProcess(), t = todayKey();
+  if (!p) return;
+  var st = loadCheck(p, t);
+  var rdoc = loadRiskDoc(p, t);
+  if (rdoc) st.checked = st.checked.filter(function(id){
+    return !rdoc.items.some(function(it){ return it.id === id; });
+  });
+  store.set(checkKey(p, t), st);
+  store.set(riskKey(p, t), null);
+  renderRisk(); renderChecklist(); renderDoc();
+  toast('표에서 읽은 항목을 지웠습니다');
 }
 
 /* ================= signature ================= */
@@ -2051,10 +2619,11 @@ function docBody(){
   h += '<h4 class="doc-h4">2. 오늘 공정 · 위험성평가</h4>';
   if (plist.length){
     plist.forEach(function(k){
-      var pk = packOf(k), st = loadCheck(k, t);
-      var items = pk.items.concat(st.custom);
+      var a = allCheckItems(k, t), pk = a.pk, st = a.st, rdoc = a.rdoc;
+      var items = a.items;
       var done = items.filter(function(it){ return st.checked.indexOf(it.id) >= 0; }).length;
       h += '<div class="doc-proc"><b>' + pk.emoji + ' ' + esc(pk.name) + '</b> — 수시 위험성평가 확인 ' + done + '/' + items.length +
+        (rdoc ? ' · 위험성평가표 ' + esc(rdoc.fname) + '에서 ' + rdoc.items.length + '건 반영' : '') +
         '<table class="doc-t"><thead><tr><th>위험요인</th><th>개선대책</th><th>확인</th></tr></thead><tbody>';
       items.forEach(function(it){
         var on = st.checked.indexOf(it.id) >= 0;
@@ -2066,18 +2635,8 @@ function docBody(){
   } else {
     h += '<p class="doc-muted">오늘 공정 미선택 — 「2 공정」에서 공정을 골라 주세요.</p>';
   }
-  if (S.regular && S.regular.length){
-    var rd = S.regular.filter(function(x){ return x.status === 'done'; }).length;
-    h += '<div class="doc-proc"><b>↻ 정기 위험성평가 개선요인 이행</b> — ' + rd + '/' + S.regular.length + ' 이행완료' +
-      '<table class="doc-t"><thead><tr><th>위험요인</th><th>개선대책</th><th>담당</th><th>이행</th></tr></thead><tbody>';
-    S.regular.forEach(function(it){
-      h += '<tr><td>' + esc(it.h) + '</td><td>' + esc(it.a || '') + '</td><td>' + esc(it.who || '-') + '</td>' +
-        '<td class="' + (it.status === 'done' ? 'yes' : 'no') + '">' + (it.status === 'done' ? '이행완료' : '미조치') + '</td></tr>';
-    });
-    h += '</tbody></table></div>';
-  }
   if (docVal('riskNote')){
-    h += '<div class="doc-proc"><b>위험성평가 비고</b><br>' + docLine(docVal('riskNote')) + '</div>';
+    h += '<div class="doc-proc"><b>수시 위험성평가 비고</b><br>' + docLine(docVal('riskNote')) + '</div>';
   }
 
   /* 3. 서명 */
@@ -2138,7 +2697,7 @@ function docEditHtml(){
     '</div>' +
     f('weatherNote', '날씨 · 작업중지 특이사항', '예: 오후 3시부터 강풍 예보로 고소작업 중지, 자재 결속 완료', true, 2) +
     f('instruction', '오늘의 주요 안전지시사항', '예: 1) 안전대 걸이 지점 확인 2) 발판 위 공구 결속 3) 하부 출입통제 유지', true, 4) +
-    f('riskNote', '수시 · 정기 위험성평가 비고', '예: 개구부 난간 미설치 1건 즉시 보수, 나머지 이행 완료', true, 2) +
+    f('riskNote', '수시 위험성평가 비고', '예: 개구부 난간 미설치 1건 즉시 보수, 나머지 확인 완료', true, 2) +
     '<button class="btn btn-sm btn-line" data-act="docedit" style="margin-top:10px">✔ 편집 닫기 (미리보기만 보기)</button>' +
     '</div>';
 }
@@ -2244,20 +2803,15 @@ function pdfPayload(){
   blocks.push({t: 'h', x: '2. 오늘 공정 · 위험성평가'});
   if (!plist.length) blocks.push({t: 'note', x: '오늘 공정 미선택 — 「2 공정」에서 공정을 골라 주세요.'});
   plist.forEach(function(k){
-    var pk = packOf(k), st = loadCheck(k, t);
-    var items = pk.items.concat(st.custom);
+    var a = allCheckItems(k, t), pk = a.pk, st = a.st, rdoc = a.rdoc;
+    var items = a.items;
     var done = items.filter(function(it){ return st.checked.indexOf(it.id) >= 0; }).length;
-    blocks.push({t: 'p', x: pk.name + ' — 수시 위험성평가 확인 ' + done + '/' + items.length});
+    blocks.push({t: 'p', x: pk.name + ' — 수시 위험성평가 확인 ' + done + '/' + items.length +
+      (rdoc ? ' · 위험성평가표 ' + rdoc.fname + '에서 ' + rdoc.items.length + '건 반영' : '')});
     blocks.push({t: 'table', head: ['위험요인', '개선대책', '확인'], widths: [40, 44, 16],
       rows: items.map(function(it){ return [it.h, it.a || '', st.checked.indexOf(it.id) >= 0 ? '확인' : '미확인']; })});
   });
-  if (S.regular && S.regular.length){
-    var rd = S.regular.filter(function(x){ return x.status === 'done'; }).length;
-    blocks.push({t: 'p', x: '정기 위험성평가 개선요인 이행 — ' + rd + '/' + S.regular.length + ' 이행완료'});
-    blocks.push({t: 'table', head: ['위험요인', '개선대책', '담당', '이행'], widths: [34, 36, 14, 16],
-      rows: S.regular.map(function(it){ return [it.h, it.a || '', it.who || '-', it.status === 'done' ? '이행완료' : '미조치']; })});
-  }
-  if (docVal('riskNote')) blocks.push({t: 'note', x: '위험성평가 비고: ' + docVal('riskNote')});
+  if (docVal('riskNote')) blocks.push({t: 'note', x: '수시 위험성평가 비고: ' + docVal('riskNote')});
 
   blocks.push({t: 'h', x: '3. 근로자 TBM 확인 (' + logs.length + '건)'});
   return {blocks: blocks, logs: logs, reps: reps, plist: plist};
@@ -2444,12 +2998,12 @@ function summaryText(){
   if (plist.length) lines.push('🏗 오늘 공정: ' + plist.map(function(k){ return packOf(k).name; }).join(', '));
   else lines.push('🏗 오늘 공정: 미선택');
   plist.forEach(function(k){
-    var st = loadCheck(k, t);
-    var total = packOf(k).items.length + st.custom.length;
-    lines.push('📋 ' + packOf(k).name + ' 수시평가: ' + st.checked.length + '/' + total + ' 확인');
+    var a = allCheckItems(k, t), st = a.st;
+    var total = a.items.length;
+    var done = a.items.filter(function(it){ return st.checked.indexOf(it.id) >= 0; }).length;
+    lines.push('📋 ' + a.pk.name + ' 수시평가: ' + done + '/' + total + ' 확인' +
+      (a.rdoc ? ' (위험성평가표 ' + a.rdoc.items.length + '건 반영)' : ''));
   });
-  var regDone = S.regular.filter(function(x){ return x.status === 'done'; }).length;
-  if (S.regular.length) lines.push('↻ 정기평가 이행: ' + regDone + '/' + S.regular.length);
   if (v && v.tips.length){
     lines.push('');
     lines.push('⚠️ 오늘의 주의사항');
@@ -2544,11 +3098,20 @@ function openSheet(title, bodyHtml){
 
 /* ================= global clicks ================= */
 document.addEventListener('click', function(e){
-  var t = e.target.closest ? e.target.closest('[data-act],[data-city],[data-proc],[data-cproc],[data-chk],[data-delchk],[data-regdone],[data-regedit],[data-dellog],[data-q]') : null;
+  var t = e.target.closest ? e.target.closest('[data-act],[data-city],[data-proc],[data-cproc],[data-chk],[data-delchk],[data-delrisk],[data-dellog],[data-q],[data-key]') : null;
   if (!t) return;
 
   var act = t.getAttribute('data-act');
   if (act === 'copy'){ doCopy(); return; }
+  if (act === 'riskapply'){ applyRisk(); return; }
+  if (act === 'riskcancel'){ pendingRisk = null; riskStatus(null); return; }
+  if (act === 'riskclear'){ clearRiskDoc(); return; }
+  if (act === 'riskswitch'){
+    var kk = t.getAttribute('data-key');
+    if (kk && isProc(kk)) pickProcess(kk);
+    applyRisk();
+    return;
+  }
   if (act === 'gosign'){
     var sb = $('#signBlock');
     if (sb) { sb.scrollIntoView({behavior:'smooth', block:'start'}); sb.classList.add('pulse'); setTimeout(function(){ sb.classList.remove('pulse'); }, 3000); }
@@ -2587,14 +3150,21 @@ document.addEventListener('click', function(e){
     renderChecklist(); renderDoc();
     return;
   }
-  var regdone = t.getAttribute('data-regdone');
-  if (regdone){
-    S.regular.forEach(function(it){ if (it.id === regdone) it.status = it.status === 'done' ? 'open' : 'done'; });
-    saveRegular(); renderRegular(); renderDoc();
+  var delrisk = t.getAttribute('data-delrisk');
+  if (delrisk){
+    var pr = currentProcess(); if (!pr) return;
+    var pt = todayKey();
+    var rd = loadRiskDoc(pr, pt);
+    if (rd){
+      rd.items = rd.items.filter(function(x){ return x.id !== delrisk; });
+      saveRiskDoc(pr, pt, rd.items.length ? rd : null);
+      var pst = loadCheck(pr, pt);
+      pst.checked = pst.checked.filter(function(x){ return x !== delrisk; });
+      store.set(checkKey(pr, pt), pst);
+      renderRisk(); renderChecklist(); renderDoc();
+    }
     return;
   }
-  var regedit = t.getAttribute('data-regedit');
-  if (regedit){ regEditSheet(regedit); return; }
   var dellog = t.getAttribute('data-dellog');
   if (dellog){
     var w = openSheet('서명 이력 삭제', '<p style="font-size:17px;font-weight:800;margin:0 0 16px">이 서명 기록을 지울까요? 지우면 되돌릴 수 없습니다.</p>' +
@@ -2613,17 +3183,32 @@ document.addEventListener('click', function(e){
 
 document.addEventListener('change', function(e){
   var el = e.target;
-  if (el && el.getAttribute && el.getAttribute('data-regphoto')){
-    var id = el.getAttribute('data-regphoto');
-    var f = el.files && el.files[0];
-    if (!f) return;
-    compressImage(f, 700, 0.6).then(function(u){
-      S.regular.forEach(function(it){ if (it.id === id) it.photo = u; });
-      saveRegular(); renderRegular(); renderDoc();
-      toast('증빙사진을 첨부했습니다', 'ok');
-    }).catch(function(){ toast('사진을 처리하지 못했습니다'); });
-  }
+  if (el && el.getAttribute && el.getAttribute('data-regphoto')){ return; }
 });
+
+/* 개발용 디버그 손잡이 (?debug 일 때만) */
+if (DEBUG){
+  window.__tbm = {
+    risk: function(blocks, words, strict){ return kRiskFromBlocks(blocks, words, strict); },
+    grid: function(g){ return kGridItems(g); },
+    words: function(w){ return kGridFromWords(w); },
+    text: function(t){ return kTextItems(t); },
+    plausible: function(it){ return kPlausible(it); },
+    dedup: function(x){ return kDedup(x); },
+    clean: function(x){ return kClean(x); },
+    hwpx: function(file){
+      return file.arrayBuffer().then(unzipEntries).then(function(files){
+        var names = Object.keys(files).filter(function(n){ return /(^|\/)section\d+\.xml$/i.test(n); }).sort();
+        var dec = new TextDecoder(), blocks = [];
+        names.forEach(function(n){
+          var doc = new DOMParser().parseFromString(dec.decode(files[n]), "application/xml");
+          walkOwpml(doc.documentElement, blocks);
+        });
+        return blocks;
+      });
+    }
+  };
+}
 
 /* ================= boot ================= */
 function renderHeader(){
@@ -2665,7 +3250,7 @@ function boot(){
   renderProcGrid();
   renderProcTop();
   renderChecklist();
-  renderRegular();
+  renderRisk();
   renderLogs();
   renderQuiz();
   renderReports();
