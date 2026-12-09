@@ -271,6 +271,15 @@ nav.tabs button{background:none;border:0;color:var(--muted);padding:7px 2px 9px;
 nav.tabs .ico{font-size:24px;line-height:1.15}
 nav.tabs button.active{color:var(--fg);box-shadow:inset 0 4px 0 var(--y)}
 @media (min-width:720px){ .wrap{padding-left:20px;padding-right:20px} }
+#printArea{display:none}
+@media print{
+  body.printing{background:#fff;padding:0}
+  body.printing>*:not(#printArea){display:none !important}
+  body.printing #printArea{display:block !important;padding:0}
+  body.printing #printArea .doc{border:0;border-radius:0;padding:0;font-size:12px}
+  body.printing #printArea .doc table.doc-t{page-break-inside:auto}
+  body.printing #printArea .doc tr{page-break-inside:avoid}
+}
 </style>
 </head>
 <body>
@@ -1158,9 +1167,11 @@ function renderSchedule(){
         if (!seen[key]) seen[key] = {key: key, name: String(r.process || r.task || '').slice(0, 30)};
         mem = seen[key];
       }
+      var title = r.task && r.task !== r.process ? r.task : (r.process || r.task || '-');
+      var meta = [r.process && r.process !== title ? r.process : '', r.place].filter(Boolean).join(' · ');
       return '<div class="todayjob"><div class="tj-h">오늘 작업' + (nm ? ' · ' + esc(nm) : '') + '</div>' +
-        '<div class="tj-t">' + esc(r.process || r.task || '-') + '</div>' +
-        '<div class="tj-m">' + esc([r.task !== r.process ? r.task : '', r.place].filter(Boolean).join(' · ') || '위치 미지정') + '</div>' +
+        '<div class="tj-t">' + esc(title) + '</div>' +
+        '<div class="tj-m">' + esc(meta || '위치 미지정') + '</div>' +
         (mem ? '<button class="pill ghost" data-cproc="' + esc(mem.name) + '" style="margin-top:7px">🛠️ ' + esc(mem.name) + ' 공정으로 정하기</button>' : '') +
         '</div>';
     }).join('');
@@ -2256,9 +2267,14 @@ function buildPdfRequest(){
   var p = pdfPayload();
   var logs = p.logs.slice(0, 24);
   var withImg = logs.slice(0, 12);
-  return Promise.all(withImg.map(function(l){ return shrinkImage(l.sign, 260, 0.55); })).then(function(imgs){
-    var sigMap = {};
-    withImg.forEach(function(l, i){ if (imgs[i]) sigMap[l.id] = imgs[i]; });
+  return Promise.all(withImg.map(function(l){ return shrinkImage(l.sign, 240, 0.5); })).then(function(imgs){
+    var sigMap = {}, budget = 90 * 1024;      // 서명 그림은 모두 합쳐 90KB까지만
+    withImg.forEach(function(l, i){
+      var img = imgs[i];
+      if (!img) return;
+      budget -= Math.round(img.length * 0.75);
+      if (budget >= 0) sigMap[l.id] = img;
+    });
     var blocks = p.blocks.slice();
     if (logs.length){
       blocks.push({t: 'table', head: ['이름', '소속·직종', '시간', '서명'], widths: [20, 28, 14, 38],
@@ -2354,17 +2370,23 @@ function docHtmlFile(){
     '.doc{max-width:820px;margin:0 auto}' + DOC_CSS + '</style></head><body><div class="doc">' + docBody() + '</div></body></html>';
 }
 function printDoc(){
-  var w = null;
-  try { w = window.open('', '_blank'); } catch(e){}
-  if (!w){
-    toast('인쇄 창을 열 수 없습니다. PDF 저장 버튼을 눌러 주세요');
-    return;
+  // 새 창은 미니앱에서 열리지 않습니다. 이 화면에서 서류만 인쇄용으로 보여 줍니다.
+  var old = $('#printArea');
+  if (old && old.parentNode) old.parentNode.removeChild(old);
+  var area = document.createElement('div');
+  area.id = 'printArea';
+  area.innerHTML = '<div class="doc">' + docBody() + '</div>';
+  document.body.appendChild(area);
+  document.body.classList.add('printing');
+  function done(){
+    document.body.classList.remove('printing');
+    var el = $('#printArea');
+    if (el && el.parentNode) el.parentNode.removeChild(el);
   }
-  w.document.open();
-  w.document.write(docHtmlFile());
-  w.document.close();
-  setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 500);
   toast('인쇄 화면에서 "PDF로 저장"을 고르세요');
+  try { window.print(); } catch(e){}
+  setTimeout(done, 1200);
+  window.addEventListener('afterprint', done, {once: true});
 }
 function saveDocHtml(){
   try {
