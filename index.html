@@ -307,14 +307,17 @@ nav.tabs button.active{color:var(--fg);box-shadow:inset 0 4px 0 var(--y)}
 
     <div class="card">
       <div class="card-h">공정표 올리기 (관리자)</div>
-      <button class="btn btn-sm" id="btnSample">📄 샘플 공정표 불러오기</button>
-      <label class="btn btn-sm" for="fileSched">📎 공정표 파일 올리기 (.csv · .txt · .json)</label>
-      <input type="file" id="fileSched" accept=".csv,.txt,.json,text/csv,text/plain,application/json" hidden>
+      <label class="photobtn" for="fileSchedPhoto">📷 공정표 사진 찍기</label>
+      <input type="file" id="fileSchedPhoto" accept="image/*" capture="environment" hidden>
+      <label class="btn btn-sm" for="fileSched">📎 공정표 파일 올리기 <small style="font-weight:800;font-size:14px">(PDF · 한글 · CSV)</small></label>
+      <input type="file" id="fileSched" accept=".pdf,.hwpx,.hwp,.csv,.txt,.tsv,.json,application/pdf,text/csv,text/plain" hidden>
+      <button class="btn btn-sm btn-line" id="btnSample">📄 샘플 공정표 불러오기</button>
       <details class="paste">
         <summary>✍️ 공정표 글자로 붙여넣기</summary>
         <textarea class="inp" id="schedText" rows="5" placeholder="날짜,공정,세부작업,위치&#10;2026-12-10,비계/고소작업,외벽 비계 해체,A동 3층"></textarea>
         <button class="btn btn-sm" id="btnPaste">이 내용으로 공정표 만들기</button>
       </details>
+      <div id="schedStatus"></div>
       <div id="schedInfo"></div>
     </div>
 
@@ -595,12 +598,18 @@ var S = {
   city: store.get('tbm.city', null),
   weather: store.get('tbm.weather', null),
   schedule: store.get('tbm.schedule', null),
+  schedImg: store.get('tbm.schedimg', null),
   process: store.get('tbm.process', null),
+  customProc: store.get('tbm.customproc', {}),
+  doc: store.get('tbm.doc.' + todayKey(), null),
+  docOpen: false,
   regular: store.get('tbm.regular', null),
   logs: store.get('tbm.logs', []),
   reports: store.get('tbm.reports', []),
   quiz: store.get('tbm.quiz.' + todayKey(), null)
 };
+if (!S.customProc || typeof S.customProc !== 'object') S.customProc = {};
+if (!S.doc || typeof S.doc !== 'object') S.doc = {};
 if (!Array.isArray(S.logs)) S.logs = [];
 if (!Array.isArray(S.reports)) S.reports = [];
 if (!Array.isArray(S.regular) || !S.regular.length) S.regular = REG_DEFAULT.map(function(x){ return Object.assign({}, x); });
@@ -765,7 +774,7 @@ function judge(d){
   var proc = currentProcess();
   var list = [];
   tips.forEach(function(x){ if (list.length < 3 && list.indexOf(x) < 0) list.push(x); });
-  if (proc && list.length < 3) list.push(PACKS[proc].tip);
+  if (proc && list.length < 3) list.push(packOf(proc).tip);
   var base = ['안전모 턱끈·안전대 착용 상태를 서로 확인하고 작업 시작',
     '작업 전 통로·발판 정리정돈, 위험요인 발견 시 즉시 반장에게 알림',
     '몸이 이상하거나 위험하다고 느끼면 작업을 멈추고 반장·안전관리자에게 바로 알림'];
@@ -843,10 +852,13 @@ function criteriaSheet(){
 }
 
 /* ================= schedule ================= */
+var MINI = (typeof window.initialData !== 'undefined');  // 피클 미니앱 안에서 도는가
+var UPLOAD_CAP = 170 * 1024;                             // 미니앱 파일 올리기 한도(192KB)보다 조금 아래
+
 function mapProcess(text){
   var s = String(text || '');
   var rules = [
-    [/비계|고소|외벽|달비계|작업대|사다리/, 'scaffold'],
+    [/비계|고소|외벽|달비계|작업대|사다리|발판/, 'scaffold'],
     [/굴착|토공|터파기|흙막이|지반|성토/, 'earth'],
     [/크레인|양중|인양|리프트|호이스트/, 'crane'],
     [/용접|화기|절단|그라인더|철골/, 'fire'],
@@ -856,18 +868,151 @@ function mapProcess(text){
   for (var i = 0; i < rules.length; i++) if (rules[i][0].test(s)) return rules[i][1];
   return null;
 }
-function normDate(s){
-  s = String(s || '').trim();
-  if (!s) return null;
-  if (/^오늘$/.test(s)) return todayKey();
-  if (/^내일$/.test(s)) return todayKey(new Date(Date.now()+864e5));
-  if (/^어제$/.test(s)) return todayKey(new Date(Date.now()-864e5));
-  var m = s.match(/(\d{4})[.\-\/년]\s*(\d{1,2})[.\-\/월]\s*(\d{1,2})/);
-  if (m) return m[1] + '-' + pad(+m[2]) + '-' + pad(+m[3]);
-  m = s.match(/^(\d{1,2})[.\-\/월]\s*(\d{1,2})/);
-  if (m) return new Date().getFullYear() + '-' + pad(+m[1]) + '-' + pad(+m[2]);
-  return null;
+
+/* ---- 날짜 읽기: 2026-12-08 ~ 2026-12-12 · 12/10 · 12.10 · 12월 10일 · 10일 ---- */
+function parseDateTokens(s){
+  var out = [], m;
+  var re = /(?:(20\d{2})\s*[.\-\/년]\s*)?(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})\s*일?/g;
+  while ((m = re.exec(s))) {
+    out.push({y: m[1] ? +m[1] : null, m: +m[2], d: +m[3], s: m.index, e: re.lastIndex});
+  }
+  if (!out.length) {
+    var t = String(s || '').trim();
+    var mm = t.match(/^(\d{2})(\d{2})\s*[.~]?$/);
+    if (mm && +mm[1] >= 1 && +mm[1] <= 12 && +mm[2] >= 1 && +mm[2] <= 31){
+      return [{y: null, m: +mm[1], d: +mm[2], s: 0, e: t.length}];
+    }
+    var re2 = /(^|[^\d.])(\d{1,2})\s*일/g;
+    while ((m = re2.exec(t))) out.push({y: null, m: null, d: +m[2], s: m.index, e: re2.lastIndex});
+  }
+  return out;
 }
+function isDateText(s){
+  var t = String(s || '').trim();
+  if (!t || t.length > 24) return false;
+  return parseDateTokens(t).length > 0;
+}
+function expandDates(a, b, today){
+  function mk(tok, base){
+    var y = tok.y || (base ? base.y : today.getFullYear());
+    var mo = tok.m == null ? (base ? base.m : today.getMonth() + 1) : tok.m;
+    var dt = new Date(y, mo - 1, tok.d);
+    return {y: dt.getFullYear(), m: dt.getMonth() + 1, d: dt.getDate(), dt: dt};
+  }
+  var s = (a.m == null)
+    ? {y: today.getFullYear(), m: today.getMonth() + 1, d: a.d, dt: new Date(today.getFullYear(), today.getMonth(), a.d)}
+    : mk(a, null);
+  if (a.m != null && !a.y && (today - s.dt) > 180 * 864e5){
+    s = {y: s.y + 1, m: s.m, d: s.d, dt: new Date(s.y + 1, s.m - 1, s.d)};
+  }
+  var e = s;
+  if (b){
+    e = (b.m == null)
+      ? {dt: new Date(s.dt.getFullYear(), s.dt.getMonth(), b.d)}
+      : mk(b, s);
+    if (e.dt < s.dt) e = {dt: new Date(e.dt.getFullYear() + 1, e.dt.getMonth(), e.dt.getDate())};
+  }
+  var start = new Date(s.dt.getFullYear(), s.dt.getMonth(), s.dt.getDate());
+  var end = new Date(e.dt.getFullYear(), e.dt.getMonth(), e.dt.getDate());
+  if (end < start){ var tmp = start; start = end; end = tmp; }
+  var span = Math.round((end - start) / 864e5);
+  if (span > 130) span = 130;
+  var out = [];
+  for (var i = 0; i <= span; i++) out.push(todayKey(new Date(start.getTime() + i * 864e5)));
+  return out;
+}
+function rowDates(text, today){
+  today = today || new Date();
+  var toks = parseDateTokens(text);
+  if (!toks.length) return [];
+  var out = [], i = 0;
+  while (i < toks.length){
+    var a = toks[i], b = null;
+    if (i + 1 < toks.length){
+      var gap = String(text).slice(a.e, toks[i + 1].s);
+      if (/^\s*[~∼\-–—]\s*$/.test(gap) || /^(부터|에서|~)/.test(gap.trim())) b = toks[i + 1];
+    }
+    expandDates(a, b, today).forEach(function(iso){ if (out.indexOf(iso) < 0) out.push(iso); });
+    i += b ? 2 : 1;
+  }
+  return out.slice(0, 130);
+}
+
+/* ---- 표 격자/문단 → 공정 행 ---- */
+function cleanCell(s){ return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+function rowsFromGrid(grid){
+  var rows = [], today = new Date();
+  grid = (grid || []).map(function(r){ return r.map(cleanCell); })
+    .filter(function(r){ return r.join('').trim(); });
+  if (!grid.length) return rows;
+  var width = 0;
+  grid.forEach(function(r){ if (r.length > width) width = r.length; });
+  function cell(r, i){ return r[i] || ''; }
+
+  // 1) 가로 달력형: 위쪽 행에 날짜 칸이 2개 이상
+  var headIdx = -1, dateCols = [];
+  for (var ri = 0; ri < Math.min(3, grid.length); ri++){
+    var cols = [];
+    for (var ci = 0; ci < width; ci++) if (isDateText(cell(grid[ri], ci))) cols.push(ci);
+    if (cols.length >= 2){ headIdx = ri; dateCols = cols; break; }
+  }
+  if (headIdx >= 0){
+    var first = dateCols[0];
+    for (var r2 = headIdx + 1; r2 < grid.length; r2++){
+      var row = grid[r2], lab = [];
+      for (var q = 0; q < first; q++) if (row[q]) lab.push(row[q]);
+      var label = lab.join(' ').trim();
+      dateCols.forEach(function(cc){
+        var txt = cell(row, cc);
+        if (!txt || /^[-·\/xX]$/.test(txt)) return;
+        rows.push({dates: rowDates(cell(grid[headIdx], cc), today), process: lab.length ? lab[lab.length - 1] : label,
+          task: txt, place: lab.length > 1 ? lab[0] : '', raw: [label, txt].filter(Boolean).join(' | ')});
+      });
+    }
+    if (rows.length) return rows;
+  }
+
+  // 2) 세로 날짜 열형
+  var best = {hits: 0, col: -1};
+  for (var c3 = 0; c3 < width; c3++){
+    var hits = 0;
+    for (var r3 = 0; r3 < grid.length; r3++) if (isDateText(cell(grid[r3], c3))) hits++;
+    if (hits > best.hits) best = {hits: hits, col: c3};
+  }
+  if (best.hits >= Math.max(2, Math.floor(grid.length / 4))){
+    var prev = [];
+    grid.forEach(function(r){
+      var dc = cell(r, best.col);
+      var ds = isDateText(dc) ? rowDates(dc, today) : [];
+      if (ds.length) prev = ds; else if (prev.length) ds = prev;   // 병합 칸은 위 날짜를 이어받음
+      var rest = [];
+      for (var i2 = 0; i2 < r.length; i2++) if (i2 !== best.col && r[i2]) rest.push(r[i2]);
+      if (!rest.length) return;
+      rows.push({dates: ds, process: rest[0], task: rest.slice(1, 3).join(' '),
+        place: rest.length > 3 ? rest[3] : '', raw: rest.join(' | ')});
+    });
+    return rows;
+  }
+
+  // 3) 날짜 열을 못 찾으면 줄마다
+  grid.forEach(function(r){
+    var txt = r.filter(Boolean).join(' ');
+    rows.push({dates: rowDates(txt, today), process: '', task: txt, place: '', raw: txt});
+  });
+  return rows;
+}
+function rowsFromBlocks(blocks){
+  var rows = [];
+  (blocks || []).forEach(function(b){
+    if (b.t === 'tbl') rows = rows.concat(rowsFromGrid(b.x));
+    else {
+      var line = cleanCell(b.x);
+      if (line) rows.push({dates: rowDates(line), process: '', task: line, place: '', raw: line});
+    }
+  });
+  return rows;
+}
+
 function splitLine(line, d){
   var out = [], cur = '', q = false;
   for (var i = 0; i < line.length; i++){
@@ -886,13 +1031,15 @@ function parseSchedule(text, fname){
     try {
       var j = JSON.parse(t);
       var arr = Array.isArray(j) ? j : (j.rows || j.items || j.schedule || j.data || []);
-      if (Array.isArray(arr)) {
+      if (Array.isArray(arr)){
         return arr.map(function(o){
+          var dtxt = o.date || o.날짜 || o.일자 || o.day || '';
           return {
-            date: normDate(o.date || o.날짜 || o.일자 || o.day),
+            dates: rowDates(dtxt),
             process: String(o.process || o.공정 || o.작업 || o.work || ''),
             task: String(o.task || o.세부작업 || o.내용 || o.detail || ''),
-            place: String(o.place || o.위치 || o.장소 || '')
+            place: String(o.place || o.위치 || o.장소 || ''),
+            raw: dtxt + ' ' + (o.process || o.공정 || '')
           };
         }).filter(function(r){ return r.process || r.task; });
       }
@@ -901,44 +1048,11 @@ function parseSchedule(text, fname){
   var lines = t.split(/\r?\n/).filter(function(l){ return l.trim(); });
   if (!lines.length) return [];
   var d = /\t/.test(lines[0]) ? '\t' : (/\|/.test(lines[0]) ? '|' : ',');
-  var cells = lines.map(function(l){ return splitLine(l, d); });
-  var head = cells[0].map(function(c){ return c.toLowerCase(); });
-  var idx = {date:-1, process:-1, task:-1, place:-1};
-  head.forEach(function(c, i){
-    if (idx.date < 0 && /날짜|일자|date|일시|day/.test(c)) idx.date = i;
-    if (idx.process < 0 && /공정|작업명|process|work|공종/.test(c)) idx.process = i;
-    if (idx.task < 0 && /세부|내용|task|detail|작업내용/.test(c)) idx.task = i;
-    if (idx.place < 0 && /위치|장소|place|loc|구역/.test(c)) idx.place = i;
-  });
-  var hasHead = idx.date >= 0 || idx.process >= 0;
-  var rows = [];
-  for (var i = hasHead ? 1 : 0; i < cells.length; i++){
-    var c = cells[i];
-    if (!c.length || !c.join('').trim()) continue;
-    var row;
-    if (hasHead){
-      row = {
-        date: idx.date >= 0 ? normDate(c[idx.date]) : null,
-        process: idx.process >= 0 ? c[idx.process] : '',
-        task: idx.task >= 0 ? c[idx.task] : '',
-        place: idx.place >= 0 ? c[idx.place] : ''
-      };
-    } else {
-      row = {date: null, process: '', task: '', place: ''};
-      c.forEach(function(v){
-        if (!row.date && normDate(v)) row.date = normDate(v);
-        else if (!row.process && mapProcess(v)) row.process = v;
-        else if (!row.task) row.task = v;
-        else if (!row.place) row.place = v;
-        else row.task += ' ' + v;
-      });
-    }
-    if (row.process || row.task) rows.push(row);
-  }
-  return rows;
+  var grid = lines.map(function(l){ return splitLine(l, d); });
+  return rowsFromGrid(grid);
 }
 function sampleScheduleText(){
-  var y = new Date(Date.now()-864e5), tm = new Date(Date.now()+864e5);
+  var y = new Date(Date.now() - 864e5), tm = new Date(Date.now() + 864e5);
   return [
     '날짜,공정,세부작업,위치',
     todayKey(y) + ',굴착/토공,지하 터파기 및 흙막이 점검,지하 1층 B구역',
@@ -947,80 +1061,165 @@ function sampleScheduleText(){
     todayKey(tm) + ',크레인/양중,철골 부재 양중,A동 지상'
   ].join('\n');
 }
-function setSchedule(rows, name){
-  S.schedule = {fname: name, rows: rows, at: Date.now()};
+
+/* ---- 공정(기타 포함) ---- */
+function customPack(key){
+  var cp = (S.customProc && S.customProc[key]) || {name: '기타 작업'};
+  return {
+    name: cp.name || '기타 작업', emoji: '🛠️',
+    tip: '작업 전 위험요인을 하나씩 확인하고 개선대책을 정한 뒤 시작하세요',
+    items: [
+      {id: 'gn1', h: '작업 전 위험요인 확인 없이 시작', a: 'TBM에서 위험요인·개선대책을 함께 확인하고 서명'},
+      {id: 'gn2', h: '보호구 미착용(안전모·안전화·안전대)', a: '작업 전 서로 확인, 미착용자는 작업 투입 금지'},
+      {id: 'gn3', h: '작업 통로·발판 정리정돈 미흡', a: '통로 확보와 자재·공구 정리 후 작업'},
+      {id: 'gn4', h: '장비·작업자 동선 겹침', a: '작업 반경 출입통제, 신호수·유도자 배치'},
+      {id: 'gn5', h: '이상 상황 시 연락·대피 방법 미숙지', a: '비상연락망·대피로 확인, 이상 시 작업중지 후 보고'}
+    ]
+  };
+}
+function packOf(k){ return PACKS[k] || customPack(k); }
+function isProc(k){ return !!(PACKS[k] || (S.customProc && S.customProc[k])); }
+
+function setSchedule(rows, name, extra){
+  rows = (rows || []).filter(function(r){ return r.task || r.process; });
+  if (!rows.length){ toast('공정을 읽지 못했습니다'); return false; }
+  S.schedule = {fname: name || '공정표', rows: rows, at: Date.now()};
+  if (extra && extra.image) S.schedImg = extra.image;
   store.set('tbm.schedule', S.schedule);
-  renderSchedule(); renderProcTop(); renderProcGrid(); renderChecklist(); renderWx(); renderQuiz(); renderDoc();
-  toast(rows.length + '개 공정을 불러왔습니다', 'ok');
+  store.set('tbm.schedimg', S.schedImg || null);
+  renderSchedStatus();
+  renderSchedule(); renderProcTop(); renderProcGrid(); renderChecklist(); renderWx(); renderQuiz(); renderDoc(); renderRank();
+  return true;
 }
 function todayRows(){
-  var t = todayKey();
   if (!S.schedule || !S.schedule.rows) return [];
-  return S.schedule.rows.filter(function(r){ return !r.date || r.date === t; });
+  var t = todayKey();
+  var dated = S.schedule.rows.filter(function(r){ return r.dates && r.dates.length; });
+  if (!dated.length) return S.schedule.rows;                  // 날짜가 없는 공정표는 전부 오늘로 봅니다
+  return dated.filter(function(r){ return r.dates.indexOf(t) >= 0; });
+}
+function autoProcessList(){
+  var out = [];
+  todayRows().forEach(function(r){
+    var k = mapProcess(r.process + ' ' + r.task);
+    if (k && out.indexOf(k) < 0) out.push(k);
+  });
+  return out.slice(0, 3);
 }
 function autoProcess(){
-  var tr = todayRows();
-  for (var i = 0; i < tr.length; i++){
-    var k = mapProcess(tr[i].process + ' ' + tr[i].task);
-    if (k) return k;
-  }
-  return null;
+  var l = autoProcessList();
+  return l.length ? l[0] : null;
 }
 function currentProcess(){
   var t = todayKey();
-  if (S.process && S.process.date === t && PACKS[S.process.key]) return S.process.key;
+  if (S.process && S.process.date === t && isProc(S.process.key)) return S.process.key;
   return autoProcess();
 }
+function pickProcess(key){
+  S.process = {date: todayKey(), key: key};
+  store.set('tbm.process', S.process);
+  renderProcGrid(); renderProcTop(); renderChecklist(); renderWx(); renderQuiz(); renderDoc();
+  toast(packOf(key).name + ' 위험요인을 불러왔습니다', 'ok');
+}
+function pickCustomProcess(name){
+  var key = 'x' + hashStr(String(name));
+  if (!S.customProc) S.customProc = {};
+  S.customProc[key] = {name: String(name || '기타 작업').slice(0, 40)};
+  store.set('tbm.customproc', S.customProc);
+  pickProcess(key);
+}
 
+/* ---- 공정표 화면 ---- */
+function renderSchedStatus(html, kind){
+  var box = $('#schedStatus');
+  if (!box) return;
+  if (html == null){ box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="hintbox' + (kind === 'ok' ? '' : '') + '"' + (kind === 'ok' ? ' style="background:var(--green-bg);border-color:var(--green);color:var(--green)"' : '') + '>' + html + '</div>';
+}
 function renderSchedule(){
   var info = $('#schedInfo');
+  if (!info) return;
   if (!S.schedule){
-    info.innerHTML = '<div class="empty" style="padding:16px 4px">아직 공정표가 없습니다.<br>샘플을 불러오거나 파일을 올려 주세요.</div>';
+    info.innerHTML = '<div class="empty" style="padding:16px 4px">아직 공정표가 없습니다.<br>사진을 찍거나 파일을 올려 주세요.</div>' + (S.schedImg ? schedImgHtml() : '');
     return;
   }
   var tr = todayRows();
+  var started = S.schedule.rows.filter(function(r){ return r.dates && r.dates.length; }).length;
   var html = '<div style="font-size:14px;font-weight:900;color:var(--muted);margin-top:12px">📄 ' + esc(S.schedule.fname || '공정표') +
-    ' · 전체 ' + S.schedule.rows.length + '건</div>';
+    ' · 전체 ' + S.schedule.rows.length + '건' + (started ? ' · 날짜 있는 공정 ' + started + '건' : '') + '</div>';
   if (tr.length){
-    html += tr.map(function(r){
+    var seen = {};
+    html += tr.slice(0, 6).map(function(r){
       var k = mapProcess(r.process + ' ' + r.task);
-      return '<div class="todayjob"><div class="tj-h">오늘 작업' + (k ? ' · ' + esc(PACKS[k].name) : '') + '</div>' +
+      var nm = k ? packOf(k).name : '';
+      var mem = null;
+      if (!k){
+        var key = 'x' + hashStr(String(r.process || r.task || ''));
+        if (!seen[key]) seen[key] = {key: key, name: String(r.process || r.task || '').slice(0, 30)};
+        mem = seen[key];
+      }
+      return '<div class="todayjob"><div class="tj-h">오늘 작업' + (nm ? ' · ' + esc(nm) : '') + '</div>' +
         '<div class="tj-t">' + esc(r.process || r.task || '-') + '</div>' +
-        '<div class="tj-m">' + esc([r.task, r.place].filter(Boolean).join(' · ') || '위치 미지정') + '</div></div>';
+        '<div class="tj-m">' + esc([r.task !== r.process ? r.task : '', r.place].filter(Boolean).join(' · ') || '위치 미지정') + '</div>' +
+        (mem ? '<button class="pill ghost" data-cproc="' + esc(mem.name) + '" style="margin-top:7px">🛠️ ' + esc(mem.name) + ' 공정으로 정하기</button>' : '') +
+        '</div>';
     }).join('');
+    if (tr.length > 6) html += '<div class="mini-list">외 ' + (tr.length - 6) + '건</div>';
   } else {
     html += '<div class="empty" style="padding:14px 4px">오늘 날짜(' + esc(dayLabel()) + ') 공정이 없습니다.<br>아래에서 오늘 공정을 직접 골라 주세요.</div>';
-    var others = S.schedule.rows.slice(0, 5).map(function(r){
-      return '· ' + (r.date || '날짜없음') + ' ' + (r.process || r.task || '');
+    var others = S.schedule.rows.filter(function(){ return true; }).slice(0, 5).map(function(r){
+      var d = (r.dates && r.dates.length) ? (r.dates[0] + (r.dates.length > 1 ? '~' + r.dates[r.dates.length - 1].slice(5) : '')) : '날짜없음';
+      return '· ' + d + ' ' + esc(r.process || r.task || '');
     }).join('<br>');
     if (others) html += '<div class="mini-list">' + others + '</div>';
   }
-  info.innerHTML = html;
+  info.innerHTML = html + schedImgHtml();
+}
+function schedImgHtml(){
+  var src = S.schedImg;
+  if (!src) return '';
+  return '<details class="paste" style="margin-top:8px"><summary>🖼 올린 공정표 사진 보기</summary>' +
+    '<img src="' + src + '" alt="공정표 사진" style="width:100%;border-radius:12px;border:2px solid var(--line);margin-top:6px">' +
+    '</details>';
 }
 
 function renderProcTop(){
   var box = $('#procTop');
+  if (!box) return;
   var p = currentProcess();
   if (!p){
     box.innerHTML = '<div class="todayjob"><div class="tj-h">오늘 공정 미선택</div>' +
       '<div class="tj-t">오늘 어떤 작업을 하나요?</div>' +
-      '<div class="tj-m">아래에서 공정을 고르면 수시 위험성평가 항목이 나옵니다.</div></div>';
+      '<div class="tj-m">공정표를 올리면 오늘 날짜 공정이 자동으로 잡힙니다. 아래에서 직접 골라도 됩니다.</div></div>';
     return;
   }
-  var pk = PACKS[p];
+  var pk = packOf(p);
+  var manual = S.process && S.process.date === todayKey();
   box.innerHTML = '<div class="todayjob" style="border-color:var(--green);background:var(--green-bg)">' +
     '<div class="tj-h" style="color:var(--green)">오늘의 공정</div>' +
     '<div class="tj-t">' + pk.emoji + ' ' + esc(pk.name) + '</div>' +
-    '<div class="tj-m">' + (S.process && S.process.date === todayKey() ? '직접 선택' : '공정표에서 자동 선택') + '</div></div>';
+    '<div class="tj-m">' + (manual ? '직접 선택' : '공정표에서 자동 선택') + '</div></div>';
 }
 
 function renderProcGrid(){
   var g = $('#procGrid');
+  if (!g) return;
   var cur = currentProcess();
-  g.innerHTML = PROC_ORDER.map(function(k){
+  var html = PROC_ORDER.map(function(k){
     return '<button class="proc' + (cur === k ? ' on' : '') + '" data-proc="' + k + '">' +
       PACKS[k].emoji + ' ' + esc(PACKS[k].name) + '<small>' + PACKS[k].items.length + '개 위험요인</small></button>';
   }).join('');
+  var customs = [];
+  Object.keys(S.customProc || {}).forEach(function(k){
+    if ((S.customProc[k].name || '') && customs.length < 2) customs.push(k);
+  });
+  customs.forEach(function(k){
+    if (!isProc(k)) return;
+    html += '<button class="proc' + (cur === k ? ' on' : '') + '" data-proc="' + k + '">🛠️ ' + esc(S.customProc[k].name) +
+      '<small>직접 추가</small></button>';
+  });
+  html += '<button class="proc" data-act="addproc">➕ 기타 공정 직접 입력</button>';
+  g.innerHTML = html;
 }
 
 $('#btnSample').addEventListener('click', function(){
@@ -1028,6 +1227,7 @@ $('#btnSample').addEventListener('click', function(){
   var rows = parseSchedule(txt, 'sample');
   setSchedule(rows, '샘플 공정표');
   $('#schedText').value = txt;
+  renderSchedStatus('샘플 공정표를 불러왔습니다. 오늘 날짜 공정이 자동으로 잡혔습니다.', 'ok');
 });
 $('#btnPaste').addEventListener('click', function(){
   var txt = $('#schedText').value;
@@ -1035,19 +1235,194 @@ $('#btnPaste').addEventListener('click', function(){
   var rows = parseSchedule(txt, '붙여넣기');
   if (!rows.length){ toast('공정을 읽지 못했습니다. 형식을 확인해 주세요'); return; }
   setSchedule(rows, '붙여넣은 공정표');
+  renderSchedStatus('붙여넣은 공정표에서 ' + todayRows().length + '건이 오늘 공정입니다.', 'ok');
 });
-$('#fileSched').addEventListener('change', function(e){
-  var f = e.target.files && e.target.files[0];
-  if (!f) return;
+
+/* ---- 파일 올리기 ---- */
+function schedExt(name){
+  var m = String(name || '').toLowerCase().match(/\.[^.]+$/);
+  return m ? m[0] : '';
+}
+function handleSchedFile(file){
+  if (!file) return;
+  var ext = schedExt(file.name);
+  renderSchedStatus('⏳ <b>' + esc(file.name || '공정표') + '</b> 읽는 중...');
+  if (/^image\//.test(file.type || '') || /\.(jpe?g|png|heic|webp)$/.test(ext)) return useSchedPhoto(file);
+  if (ext === '.csv' || ext === '.txt' || ext === '.tsv' || ext === '.json') return readTextSchedule(file);
+  if (ext === '.hwpx') return clientHwpx(file).catch(function(err){
+    if (MINI) return uploadSchedule(file);
+    renderSchedStatus('한글(HWPX)을 읽지 못했습니다. 한글에서 PDF로 저장해 올리거나, 내용을 복사해 붙여넣어 주세요.');
+  });
+  if (ext === '.pdf' || ext === '.hwp'){
+    if (!MINI){
+      renderSchedStatus('PDF·한글(HWP) 파일은 <b>피클 미니앱</b>에서 열면 자동으로 읽힙니다.<br>여기(웹)에서는 CSV·TXT·HWPX만 읽을 수 있어요. 사진으로 찍어 공정을 직접 골라도 됩니다.');
+      return;
+    }
+    return uploadSchedule(file);
+  }
+  renderSchedStatus('지원하지 않는 파일입니다. PDF · 한글(HWPX/HWP) · CSV · TXT · 사진을 올려 주세요.');
+}
+function readTextSchedule(file){
   var fr = new FileReader();
   fr.onload = function(){
-    var rows = parseSchedule(String(fr.result || ''), f.name);
-    if (!rows.length){ toast('파일에서 공정을 읽지 못했습니다'); return; }
-    setSchedule(rows, f.name);
-    $('#schedText').value = String(fr.result || '').slice(0, 4000);
+    var txt = String(fr.result || '');
+    var rows = parseSchedule(txt, file.name);
+    if (!rows.length){
+      renderSchedStatus('파일에서 공정을 읽지 못했습니다. 표 형식(날짜·공정·세부작업)인지 확인해 주세요.');
+      return;
+    }
+    setSchedule(rows, file.name);
+    $('#schedText').value = txt.slice(0, 4000);
+    renderSchedStatus('✅ <b>' + esc(file.name) + '</b>에서 ' + rows.length + '건을 읽었습니다. 오늘 공정 ' + todayRows().length + '건.', 'ok');
   };
-  fr.onerror = function(){ toast('파일을 읽지 못했습니다'); };
-  fr.readAsText(f, 'utf-8');
+  fr.onerror = function(){ renderSchedStatus('파일을 읽지 못했습니다.'); };
+  fr.readAsText(file, 'utf-8');
+}
+function uploadSchedule(file){
+  if (file.size > UPLOAD_CAP){
+    renderSchedStatus('파일이 커서(' + Math.round(file.size / 1024) + 'KB) 미니앱으로 올릴 수 없어요(최대 170KB).<br>' +
+      '한글에서 <b>다른 이름으로 저장 → PDF</b>로 만들거나, 공정표 표 부분만 사진으로 찍어 올리고 아래에서 오늘 공정을 골라 주세요.');
+    return;
+  }
+  var fd = new FormData();
+  fd.append('file', file, file.name || 'schedule');
+  fd.append('today', todayKey());
+  fetch('api/parse-schedule', {method: 'POST', body: fd})
+    .then(function(r){ return r.json().then(function(j){ return {status: r.status, j: j}; }); })
+    .then(function(res){
+      var j = res.j || {};
+      if (!j.ok && j.error){ renderSchedStatus('파일을 읽지 못했습니다: ' + esc(j.error)); return; }
+      if (j.needsManual && j.kind === 'image'){
+        return afterPhoto(j.imageUrl);
+      }
+      var rows = (j.rows || []).map(function(r){
+        return {dates: r.dates || [], process: r.process || '', task: r.task || '', place: r.place || '', raw: r.raw || ''};
+      });
+      if (!rows.length){
+        renderSchedStatus((j.note || '공정표에서 공정을 찾지 못했습니다.') + '<br>아래에서 오늘 공정을 직접 골라 주세요.');
+        return;
+      }
+      setSchedule(rows, file.name);
+      var t = todayRows().length;
+      renderSchedStatus('✅ <b>' + esc(file.name) + '</b> — ' + esc(j.note || '') + ' · 오늘 공정 <b>' + t + '건</b>' +
+        (t ? '' : '<br>오늘 날짜 공정이 없어 직접 골라야 합니다.'), 'ok');
+    })
+    .catch(function(){ renderSchedStatus('파일을 올리지 못했습니다. 잠시 후 다시 시도해 주세요.'); });
+}
+function useSchedPhoto(file){
+  compressImage(file, 1000, 0.62).then(function(dataUrl){
+    S.schedImg = dataUrl;
+    store.set('tbm.schedimg', dataUrl);
+    if (MINI && file.size <= UPLOAD_CAP) uploadSchedule(file); else afterPhoto(null);
+  }).catch(function(){ renderSchedStatus('사진을 처리하지 못했습니다.'); });
+}
+function afterPhoto(imageUrl){
+  if (imageUrl) { S.schedImg = imageUrl; store.set('tbm.schedimg', imageUrl); }
+  renderSchedule();
+  renderSchedStatus('📷 공정표 사진을 보관했습니다. (사진 글자를 자동으로 읽지는 못해요)<br>' +
+    '<b>오늘 날짜 칸의 작업</b>을 아래 <b>오늘 공정 직접 고르기</b>에서 눌러 주세요.', 'ok');
+  var g = $('#procGrid');
+  if (g) g.scrollIntoView({behavior: 'smooth', block: 'center'});
+}
+
+/* ---- HWPX를 브라우저에서 바로 풀기 (서버 없이도) ---- */
+function inflateRawBytes(bytes){
+  if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('no-inflate'));
+  var ds = new DecompressionStream('deflate-raw');
+  var stream = new Blob([bytes]).stream().pipeThrough(ds);
+  return new Response(stream).arrayBuffer().then(function(b){ return new Uint8Array(b); });
+}
+function unzipEntries(buf){
+  var u8 = new Uint8Array(buf), dv = new DataView(buf), eocd = -1;
+  for (var i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--){
+    if (dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  }
+  if (eocd < 0) return Promise.reject(new Error('zip'));
+  var count = dv.getUint16(eocd + 10, true), p = dv.getUint32(eocd + 16, true);
+  var files = [], dec = new TextDecoder();
+  for (var k = 0; k < count; k++){
+    if (p + 46 > u8.length || dv.getUint32(p, true) !== 0x02014b50) break;
+    var method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    var nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+    var lho = dv.getUint32(p + 42, true);
+    var name = dec.decode(u8.subarray(p + 46, p + 46 + nlen));
+    files.push({name: name, method: method, csize: csize, lho: lho});
+    p += 46 + nlen + elen + clen;
+  }
+  return Promise.all(files.map(function(f){
+    var lp = f.lho;
+    if (lp + 30 > u8.length || dv.getUint32(lp, true) !== 0x04034b50) return null;
+    var lnlen = dv.getUint16(lp + 26, true), lelen = dv.getUint16(lp + 28, true);
+    var start = lp + 30 + lnlen + lelen;
+    var data = u8.subarray(start, start + f.csize);
+    if (f.method === 0) return {name: f.name, data: data};
+    return inflateRawBytes(data).then(function(d){ return {name: f.name, data: d}; });
+  })).then(function(list){
+    var out = {};
+    list.forEach(function(x){ if (x) out[x.name] = x.data; });
+    return out;
+  });
+}
+function xmlTextOf(el){
+  var out = '', all = el.getElementsByTagName('*');
+  for (var i = 0; i < all.length; i++){
+    if (all[i].localName === 't' && all[i].textContent) out += all[i].textContent;
+  }
+  if (el.localName === 't' && el.textContent) out += el.textContent;
+  return out;
+}
+function walkOwpml(node, out){
+  var kids = node.children || [];
+  for (var i = 0; i < kids.length; i++){
+    var el = kids[i], name = el.localName;
+    if (name === 'tbl'){
+      var grid = [], trs = el.children || [];
+      for (var r = 0; r < trs.length; r++){
+        if (trs[r].localName !== 'tr') continue;
+        var row = [], tcs = trs[r].children || [];
+        for (var c = 0; c < tcs.length; c++){
+          if (tcs[c].localName !== 'tc') continue;
+          var all = tcs[c].getElementsByTagName('*'), parts = [];
+          for (var q = 0; q < all.length; q++) if (all[q].localName === 'p') parts.push(xmlTextOf(all[q]).trim());
+          row.push(parts.join(' ').trim());
+        }
+        grid.push(row);
+      }
+      if (grid.length) out.push({t: 'tbl', x: grid});
+    } else if (name === 'p'){
+      var has = false, nodes = el.getElementsByTagName('*');
+      for (var z = 0; z < nodes.length; z++) if (nodes[z].localName === 'tbl'){ has = true; break; }
+      if (has) walkOwpml(el, out);
+      else { var tx = xmlTextOf(el).trim(); if (tx) out.push({t: 'p', x: tx}); }
+    } else if (name === 't' || name === 'linesegarray' || name === 'lineseg') continue;
+    else walkOwpml(el, out);
+  }
+}
+function clientHwpx(file){
+  return file.arrayBuffer().then(unzipEntries).then(function(files){
+    var names = Object.keys(files).filter(function(n){ return /(^|\/)section\d+\.xml$/i.test(n); }).sort();
+    if (!names.length) throw new Error('no-section');
+    var dec = new TextDecoder(), blocks = [];
+    names.forEach(function(n){
+      var doc = new DOMParser().parseFromString(dec.decode(files[n]), 'application/xml');
+      if (doc.getElementsByTagName('parsererror').length) throw new Error('xml');
+      walkOwpml(doc.documentElement, blocks);
+    });
+    var rows = rowsFromBlocks(blocks);
+    if (!rows.length) throw new Error('empty');
+    setSchedule(rows, file.name);
+    renderSchedStatus('✅ 한글(HWPX) <b>' + esc(file.name) + '</b>에서 ' + rows.length + '건 — 오늘 공정 <b>' + todayRows().length + '건</b>.', 'ok');
+    return rows;
+  });
+}
+$('#fileSched').addEventListener('change', function(e){
+  var f = e.target.files && e.target.files[0];
+  if (f) handleSchedFile(f);
+  e.target.value = '';
+});
+$('#fileSchedPhoto').addEventListener('change', function(e){
+  var f = e.target.files && e.target.files[0];
+  if (f) useSchedPhoto(f);
   e.target.value = '';
 });
 
@@ -1068,7 +1443,7 @@ function renderChecklist(){
   }
   var t = todayKey();
   var st = loadCheck(p, t);
-  var pk = PACKS[p];
+  var pk = packOf(p);
   var total = pk.items.length + st.custom.length;
   var done = st.checked.length;
   var pct = total ? Math.round(done / total * 100) : 0;
@@ -1399,7 +1774,7 @@ function renderQuiz(){
       '<button class="btn btn-primary" data-act="gosign">📷 사진 · ✍️ 서명하러 가기</button>';
   }
   plist.forEach(function(k){
-    var pk = PACKS[k];
+    var pk = packOf(k);
     html += '<div class="qgroup"><div class="qg-h">' + pk.emoji + ' ' + esc(pk.name) + ' 안전퀴즈</div>';
     (PROQ[k] || []).forEach(function(q, qi){
       var pick = st.answers[q.id];
@@ -1614,6 +1989,11 @@ function fullDateLabel(){
   var d = new Date();
   return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + WD(d) + ')';
 }
+function docVal(k){
+  var v = (S.doc || {})[k];
+  return (v == null) ? '' : String(v);
+}
+function docLine(s){ return esc(s).replace(/\n/g, '<br>'); }
 function docBody(){
   var t = todayKey();
   var v = wxOk() ? judge(S.weather.data) : null;
@@ -1624,6 +2004,11 @@ function docBody(){
 
   h += '<div class="doc-title">🦺 현장 TBM 안전서류</div>';
   h += '<div class="doc-sub">' + esc(fullDateLabel()) + ' · 작성 ' + hhmm(new Date()) + '</div>';
+
+  h += '<table class="doc-t"><tr><th style="width:22%">현장명</th><td>' + esc(docVal('site') || '-') + '</td>' +
+       '<th style="width:22%">작업 위치</th><td>' + esc(docVal('place') || '-') + '</td></tr>' +
+       '<tr><th>관리감독자</th><td>' + esc(docVal('manager') || '-') + '</td>' +
+       '<th>작성자</th><td>' + esc(docVal('writer') || S.name || '-') + '</td></tr></table>';
 
   /* 1. 날씨 */
   h += '<h4 class="doc-h4">1. 오늘 날씨 · 작업중지 점검</h4>';
@@ -1647,12 +2032,15 @@ function docBody(){
   } else {
     h += '<p class="doc-muted">날씨 점검 전 — 앱에서 「내 위치로 오늘 날씨 점검」을 눌러 주세요.</p>';
   }
+  if (docVal('weatherNote')){
+    h += '<div class="doc-proc"><b>날씨 · 작업중지 특이사항</b><br>' + docLine(docVal('weatherNote')) + '</div>';
+  }
 
   /* 2. 공정 · 위험성평가 */
   h += '<h4 class="doc-h4">2. 오늘 공정 · 위험성평가</h4>';
   if (plist.length){
     plist.forEach(function(k){
-      var pk = PACKS[k], st = loadCheck(k, t);
+      var pk = packOf(k), st = loadCheck(k, t);
       var items = pk.items.concat(st.custom);
       var done = items.filter(function(it){ return st.checked.indexOf(it.id) >= 0; }).length;
       h += '<div class="doc-proc"><b>' + pk.emoji + ' ' + esc(pk.name) + '</b> — 수시 위험성평가 확인 ' + done + '/' + items.length +
@@ -1676,6 +2064,9 @@ function docBody(){
         '<td class="' + (it.status === 'done' ? 'yes' : 'no') + '">' + (it.status === 'done' ? '이행완료' : '미조치') + '</td></tr>';
     });
     h += '</tbody></table></div>';
+  }
+  if (docVal('riskNote')){
+    h += '<div class="doc-proc"><b>위험성평가 비고</b><br>' + docLine(docVal('riskNote')) + '</div>';
   }
 
   /* 3. 서명 */
@@ -1707,55 +2098,301 @@ function docBody(){
     h += '</ul>';
   }
 
+  /* 5. 주요 안전지시사항 */
+  if (docVal('instruction')){
+    h += '<h4 class="doc-h4">5. 오늘의 주요 안전지시사항</h4><div class="doc-proc">' + docLine(docVal('instruction')) + '</div>';
+  }
+
   h += '<div class="doc-foot">※ 이 서류는 앱이 자동으로 작성한 참고 자료입니다. 최종 안전조치는 현장 안전관리자 판단에 따릅니다.<br>' +
     '앱 주소: ' + esc(appUrl()) + '</div>';
   return h;
 }
 function hhmm(d){ return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 
+/* ---- 서류 편집 ---- */
+var docSaveTimer = null;
+function docEditHtml(){
+  function f(k, label, ph, area, rows){
+    return '<label class="fl">' + label + '</label>' +
+      (area ? '<textarea class="inp" data-doc="' + k + '" rows="' + (rows || 3) + '" placeholder="' + esc(ph) + '">' + esc(docVal(k)) + '</textarea>'
+            : '<input class="inp" data-doc="' + k + '" type="text" placeholder="' + esc(ph) + '" value="' + esc(docVal(k)) + '">');
+  }
+  return '<div style="border:2px dashed var(--y-deep);border-radius:14px;padding:12px;margin:12px 0;background:var(--bg)">' +
+    '<div style="font-size:15px;font-weight:900;color:var(--amber);margin-bottom:6px">✏️ 다운로드 전에 서류를 고칩니다 (바로 아래 미리보기·PDF에 반영)</div>' +
+    '<div class="inp-grid">' +
+      '<div>' + f('site', '현장명', '예: 여의도 H공구 현장') + '</div>' +
+      '<div>' + f('place', '작업 위치', '예: A동 3층 외벽') + '</div>' +
+      '<div>' + f('manager', '관리감독자', '예: 김현수') + '</div>' +
+      '<div>' + f('writer', '작성자', S.name || '예: 이예승') + '</div>' +
+    '</div>' +
+    f('weatherNote', '날씨 · 작업중지 특이사항', '예: 오후 3시부터 강풍 예보로 고소작업 중지, 자재 결속 완료', true, 2) +
+    f('instruction', '오늘의 주요 안전지시사항', '예: 1) 안전대 걸이 지점 확인 2) 발판 위 공구 결속 3) 하부 출입통제 유지', true, 4) +
+    f('riskNote', '수시 · 정기 위험성평가 비고', '예: 개구부 난간 미설치 1건 즉시 보수, 나머지 이행 완료', true, 2) +
+    '<button class="btn btn-sm btn-line" data-act="docedit" style="margin-top:10px">✔ 편집 닫기 (미리보기만 보기)</button>' +
+    '</div>';
+}
+function bindDocEdit(){
+  var box = $('#docEdit');
+  if (!box) return;
+  $$('[data-doc]', box).forEach(function(el){
+    el.addEventListener('input', function(){
+      S.doc[el.getAttribute('data-doc')] = el.value;
+      clearTimeout(docSaveTimer);
+      docSaveTimer = setTimeout(function(){
+        store.set('tbm.doc.' + todayKey(), S.doc);
+      }, 350);
+      renderDocPreview();
+    });
+    el.addEventListener('change', function(){
+      store.set('tbm.doc.' + todayKey(), S.doc);
+    });
+  });
+}
+function toggleDocEdit(){
+  clearTimeout(docSaveTimer);
+  store.set('tbm.doc.' + todayKey(), S.doc);
+  S.docOpen = !S.docOpen;
+  renderDoc();
+  if (S.docOpen){
+    var b = $('#docEdit');
+    if (b) b.scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
+}
+function renderDocPreview(){
+  var p = $('#docPrev');
+  if (p) p.innerHTML = docBody();
+}
+
 function renderDoc(){
   var box = $('#docWrap');
   if (!box) return;
   box.innerHTML = '<div class="sec" style="margin-top:24px"><span class="num" style="background:var(--ink-strong);color:var(--bg)">📄</span><h2>오늘의 TBM 안전서류</h2></div>' +
-    '<div class="card"><div class="card-h">날씨 · 공정 위험성평가 · 근로자 서명 통합</div>' +
-    '<div class="doc">' + docBody() + '</div>' +
-    '<button class="btn btn-dark" id="btnSaveDoc" style="margin-top:14px">📥 안전서류 저장</button>' +
+    '<div class="card"><div class="card-h">현장 정보 · 날씨 · 공정 위험성평가 · 근로자 서명 통합</div>' +
+    '<button class="btn btn-sm btn-line" data-act="docedit" style="margin:0 0 4px">' + (S.docOpen ? '✏️ 편집 닫기' : '✏️ 안전서류 편집 (다운로드 전)') + '</button>' +
+    '<div id="docEdit">' + (S.docOpen ? docEditHtml() : '') + '</div>' +
+    '<div class="doc" id="docPrev">' + docBody() + '</div>' +
+    '<button class="btn btn-primary btn-xl" data-act="pdf" style="margin-top:14px">📥 PDF로 저장 (TBM_안전서류_' + todayKey() + '.pdf)</button>' +
     '<button class="btn btn-kakao" data-act="copy" style="margin-top:8px">💬 카톡 오픈채팅방 공유</button>' +
-    '<p class="hint">저장하면 인쇄·보관할 수 있는 서류 파일(HTML)이 만들어집니다. 카톡 버튼은 요약을 복사합니다.</p>' +
+    '<button class="btn btn-sm btn-line" data-act="printdoc" style="margin-top:8px">🖨 인쇄 화면으로 저장 (PDF)</button>' +
+    '<button class="btn btn-sm btn-line" data-act="savedochtml" style="margin-top:8px">💾 HTML 파일로도 저장</button>' +
+    '<p class="hint">PDF는 한글 폰트가 박힌 진짜 PDF 파일로 만들어집니다. 인쇄 화면은 브라우저에서 PDF로 저장할 때 쓰세요.</p>' +
     '</div>';
-  var b = $('#btnSaveDoc');
-  if (b) b.addEventListener('click', saveDoc);
+  bindDocEdit();
 }
-function saveDoc(){
-  var title = 'TBM 안전서류 ' + todayKey();
-  var html = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<title>' + esc(title) + '</title><style>' +
-    'body{margin:0;background:#EEEAE0;padding:14px;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}' +
-    '.doc{max-width:820px;margin:0 auto}' + DOC_CSS + '</style></head><body><div class="doc">' + docBody() + '</div></body></html>';
+
+/* ---- PDF 만들기 ---- */
+function shrinkImage(dataUrl, maxW, q){
+  return new Promise(function(resolve){
+    if (!dataUrl || dataUrl.indexOf('data:') !== 0) return resolve(null);
+    var img = new Image();
+    img.onload = function(){
+      var sc = Math.min(1, (maxW || 240) / img.width);
+      var w = Math.max(1, Math.round(img.width * sc)), h = Math.max(1, Math.round(img.height * sc));
+      var cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      var x = cv.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+      x.drawImage(img, 0, 0, w, h);
+      try { resolve(cv.toDataURL('image/jpeg', q || 0.55)); } catch(e){ resolve(null); }
+    };
+    img.onerror = function(){ resolve(null); };
+    img.src = dataUrl;
+  });
+}
+function pdfPayload(){
+  var t = todayKey();
+  var v = wxOk() ? judge(S.weather.data) : null;
+  var plist = todayProcesses();
+  var logs = S.logs.filter(function(l){ return l.date === t; });
+  var reps = S.reports.filter(function(r){ return r.date === t; });
+  var blocks = [];
+
+  blocks.push({t: 'kv', rows: [
+    ['현장명', docVal('site') || '-'], ['작업 위치', docVal('place') || '-'],
+    ['관리감독자', docVal('manager') || '-'], ['작성자', docVal('writer') || S.name || '-']
+  ]});
+
+  blocks.push({t: 'h', x: '1. 오늘 날씨 · 작업중지 점검'});
+  if (v){
+    var c = S.weather.data.current || {}, dl = S.weather.data.daily || {};
+    blocks.push({t: 'verdict', level: v.level, x: v.title.replace(/^.. /, ''),
+      sub: '· ' + (S.weather.label || '') + ' · ' + num(c.temperature_2m, 0).toFixed(1) + '℃ · 바람 ' + num(c.wind_speed_10m, 0).toFixed(1) + 'm/s'});
+    blocks.push({t: 'table', head: ['기온', '체감', '풍속', '순간풍속', '강수', '최고/최저'], rows: [[
+      num(c.temperature_2m, 0).toFixed(1) + '℃', num(c.apparent_temperature, 0).toFixed(1) + '℃',
+      num(c.wind_speed_10m, 0).toFixed(1) + 'm/s', num(c.wind_gusts_10m, 0).toFixed(1) + 'm/s',
+      mm(c.precipitation) + 'mm',
+      num((dl.temperature_2m_max || [])[0], 0).toFixed(1) + ' / ' + num((dl.temperature_2m_min || [])[0], 0).toFixed(1) + '℃'
+    ]]});
+    blocks.push({t: 'ul', items: v.reasons.map(function(r){ return r.t.replace(/<[^>]+>/g, ''); })});
+    if (v.tips.length) blocks.push({t: 'note', x: '오늘의 주의사항: ' + v.tips.map(function(x, i){ return (i + 1) + ') ' + x; }).join('  ')});
+  } else {
+    blocks.push({t: 'note', x: '날씨 점검 전 — 앱에서 「내 위치로 오늘 날씨 점검」을 눌러 주세요.'});
+  }
+  if (docVal('weatherNote')) blocks.push({t: 'note', x: '날씨·작업중지 특이사항: ' + docVal('weatherNote')});
+
+  blocks.push({t: 'h', x: '2. 오늘 공정 · 위험성평가'});
+  if (!plist.length) blocks.push({t: 'note', x: '오늘 공정 미선택 — 「2 공정」에서 공정을 골라 주세요.'});
+  plist.forEach(function(k){
+    var pk = packOf(k), st = loadCheck(k, t);
+    var items = pk.items.concat(st.custom);
+    var done = items.filter(function(it){ return st.checked.indexOf(it.id) >= 0; }).length;
+    blocks.push({t: 'p', x: pk.name + ' — 수시 위험성평가 확인 ' + done + '/' + items.length});
+    blocks.push({t: 'table', head: ['위험요인', '개선대책', '확인'], widths: [40, 44, 16],
+      rows: items.map(function(it){ return [it.h, it.a || '', st.checked.indexOf(it.id) >= 0 ? '확인' : '미확인']; })});
+  });
+  if (S.regular && S.regular.length){
+    var rd = S.regular.filter(function(x){ return x.status === 'done'; }).length;
+    blocks.push({t: 'p', x: '정기 위험성평가 개선요인 이행 — ' + rd + '/' + S.regular.length + ' 이행완료'});
+    blocks.push({t: 'table', head: ['위험요인', '개선대책', '담당', '이행'], widths: [34, 36, 14, 16],
+      rows: S.regular.map(function(it){ return [it.h, it.a || '', it.who || '-', it.status === 'done' ? '이행완료' : '미조치']; })});
+  }
+  if (docVal('riskNote')) blocks.push({t: 'note', x: '위험성평가 비고: ' + docVal('riskNote')});
+
+  blocks.push({t: 'h', x: '3. 근로자 TBM 확인 (' + logs.length + '건)'});
+  return {blocks: blocks, logs: logs, reps: reps, plist: plist};
+}
+
+function buildPdfRequest(){
+  var p = pdfPayload();
+  var logs = p.logs.slice(0, 24);
+  var withImg = logs.slice(0, 12);
+  return Promise.all(withImg.map(function(l){ return shrinkImage(l.sign, 260, 0.55); })).then(function(imgs){
+    var sigMap = {};
+    withImg.forEach(function(l, i){ if (imgs[i]) sigMap[l.id] = imgs[i]; });
+    var blocks = p.blocks.slice();
+    if (logs.length){
+      blocks.push({t: 'table', head: ['이름', '소속·직종', '시간', '서명'], widths: [20, 28, 14, 38],
+        rows: logs.map(function(l){
+          return [l.name, l.team || '-', hhmm(new Date(l.ts)), sigMap[l.id] ? {img: sigMap[l.id]} : '-'];
+        })});
+      if (p.logs.length > logs.length) blocks.push({t: 'note', x: '외 ' + (p.logs.length - logs.length) + '건 서명 (앱에서 확인)'});
+    } else {
+      blocks.push({t: 'note', x: '아직 서명 이력이 없습니다.'});
+    }
+    if (p.reps.length){
+      blocks.push({t: 'h', x: '4. 아차사고 신고 (' + p.reps.length + '건)'});
+      blocks.push({t: 'ul', items: p.reps.map(function(r){ return r.name + ' · ' + (r.place || '-') + ' — ' + r.what; })});
+    }
+    if (docVal('instruction')){
+      blocks.push({t: 'h', x: '5. 오늘의 주요 안전지시사항'});
+      blocks.push({t: 'p', x: docVal('instruction')});
+    }
+    blocks.push({t: 'foot', x: '※ 이 서류는 앱이 자동으로 작성한 참고 자료입니다. 최종 안전조치는 현장 안전관리자 판단에 따릅니다.\n앱 주소: ' + appUrl()});
+    return {
+      title: '현장 TBM 안전서류',
+      subtitle: fullDateLabel() + ' · 작성 ' + hhmm(new Date()),
+      filename: 'TBM_안전서류_' + todayKey() + '.pdf',
+      dateLabel: todayKey(),
+      appUrl: appUrl(),
+      blocks: blocks
+    };
+  });
+}
+
+function downloadBlob(blob, name){
   try {
-    var blob = new Blob([html], {type: 'text/html;charset=utf-8'});
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = 'TBM_안전서류_' + todayKey() + '.html';
+    a.download = name;
     a.style.display = 'none';
     document.body.appendChild(a);
     a.click();
     setTimeout(function(){
       try { URL.revokeObjectURL(url); } catch(e){}
       if (a.parentNode) a.parentNode.removeChild(a);
-    }, 6000);
-    toast('안전서류 파일을 저장합니다', 'ok');
+    }, 8000);
+    return true;
+  } catch(e){ return false; }
+}
+
+function savePdf(){
+  if (!MINI){
+    toast('웹 버전은 인쇄 화면에서 PDF로 저장합니다');
+    return printDoc();
+  }
+  var btn = $('[data-act="pdf"]');
+  if (btn){ btn.disabled = true; btn.textContent = '⏳ PDF 만드는 중...'; }
+  buildPdfRequest().then(function(payload){
+    var body = JSON.stringify(payload);
+    if (body.length > 175 * 1024){
+      // 너무 크면 서명 그림을 빼고 글자만 보냅니다.
+      payload.blocks.forEach(function(b){
+        if (b.t === 'table' && b.head && b.head[3] === '서명'){
+          b.rows = b.rows.map(function(r){ return [r[0], r[1], r[2], '서명 확인']; });
+        }
+      });
+      body = JSON.stringify(payload);
+    }
+    return fetch('api/export-pdf', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: body
+    }).then(function(r){
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.blob();
+    }).then(function(blob){
+      if (!blob || blob.size < 800) throw new Error('empty');
+      if (!downloadBlob(blob, payload.filename)) throw new Error('download');
+      toast('PDF로 저장했습니다 (' + Math.round(blob.size / 1024) + 'KB)', 'ok');
+    });
+  }).catch(function(e){
+    if (DEBUG) console.log(e);
+    toast('PDF를 만들지 못해 인쇄 화면을 엽니다');
+    printDoc();
+  }).then(function(){
+    var b = $('[data-act="pdf"]');
+    if (b){ b.disabled = false; b.textContent = '📥 PDF로 저장 (TBM_안전서류_' + todayKey() + '.pdf)'; }
+  });
+}
+
+function docHtmlFile(){
+  return '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>TBM 안전서류 ' + todayKey() + '</title><style>' +
+    'body{margin:0;background:#EEEAE0;padding:14px;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}' +
+    '.doc{max-width:820px;margin:0 auto}' + DOC_CSS + '</style></head><body><div class="doc">' + docBody() + '</div></body></html>';
+}
+function printDoc(){
+  var w = null;
+  try { w = window.open('', '_blank'); } catch(e){}
+  if (!w){
+    toast('인쇄 창을 열 수 없습니다. PDF 저장 버튼을 눌러 주세요');
+    return;
+  }
+  w.document.open();
+  w.document.write(docHtmlFile());
+  w.document.close();
+  setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 500);
+  toast('인쇄 화면에서 "PDF로 저장"을 고르세요');
+}
+function saveDocHtml(){
+  try {
+    var blob = new Blob([docHtmlFile()], {type: 'text/html;charset=utf-8'});
+    if (!downloadBlob(blob, 'TBM_안전서류_' + todayKey() + '.html')) throw new Error('x');
+    toast('HTML 파일로 저장했습니다', 'ok');
   } catch(e){
     toast('파일을 만들지 못했습니다. 화면을 캡처해 보관해 주세요');
   }
 }
+var saveDoc = saveDocHtml;
+
+/* ---- 기타 공정 직접 입력 ---- */
+function addProcSheet(){
+  var w = openSheet('기타 공정 직접 입력', '' +
+    '<p style="font-size:15px;font-weight:800;color:var(--muted);margin:0 0 8px">공정표에 있는 이름 그대로 적으면 그 공정으로 오늘 점검합니다.</p>' +
+    '<input class="inp" id="cpName" placeholder="예: 철근 조립 · 콘크리트 타설">' +
+    '<button class="btn btn-primary" id="cpSave" style="margin-top:14px">이 공정으로 하기</button>');
+  $('#cpSave', w).addEventListener('click', function(){
+    var v = $('#cpName', w).value.trim();
+    if (!v){ toast('공정 이름을 적어 주세요'); return; }
+    closeSheet();
+    pickCustomProcess(v);
+    renderDoc();
+  });
+}
 
 function appUrl(){
-  if (location.protocol === 'http:' || location.protocol === 'https:'){
-    return location.origin + location.pathname.replace(/index\.html?$/, '');
-  }
   return 'https://yeseungi56-gif.github.io/tbm-safety/';
 }
 function summaryText(){
@@ -1769,6 +2406,8 @@ function summaryText(){
   var qc = quizCounts();
   var lines = [];
   lines.push('🦺 오늘의 TBM 안전점검 (' + dayLabel() + ')');
+  if (docVal('site')) lines.push('🏢 ' + docVal('site') + (docVal('place') ? ' · ' + docVal('place') : ''));
+  if (docVal('manager')) lines.push('👷 관리감독자: ' + docVal('manager'));
   lines.push('');
   if (v){
     var c = S.weather.data.current || {};
@@ -1780,12 +2419,12 @@ function summaryText(){
     lines.push('📍 날씨·작업중지: 아직 점검 전');
   }
   lines.push('');
-  if (plist.length) lines.push('🏗 오늘 공정: ' + plist.map(function(k){ return PACKS[k].name; }).join(', '));
+  if (plist.length) lines.push('🏗 오늘 공정: ' + plist.map(function(k){ return packOf(k).name; }).join(', '));
   else lines.push('🏗 오늘 공정: 미선택');
   plist.forEach(function(k){
     var st = loadCheck(k, t);
-    var total = PACKS[k].items.length + st.custom.length;
-    lines.push('📋 ' + PACKS[k].name + ' 수시평가: ' + st.checked.length + '/' + total + ' 확인');
+    var total = packOf(k).items.length + st.custom.length;
+    lines.push('📋 ' + packOf(k).name + ' 수시평가: ' + st.checked.length + '/' + total + ' 확인');
   });
   var regDone = S.regular.filter(function(x){ return x.status === 'done'; }).length;
   if (S.regular.length) lines.push('↻ 정기평가 이행: ' + regDone + '/' + S.regular.length);
@@ -1793,6 +2432,15 @@ function summaryText(){
     lines.push('');
     lines.push('⚠️ 오늘의 주의사항');
     v.tips.forEach(function(x, i){ lines.push((i + 1) + ') ' + x); });
+  }
+  if (docVal('weatherNote')){
+    lines.push('');
+    lines.push('🌧 특이사항: ' + docVal('weatherNote').replace(/\n/g, ' '));
+  }
+  if (docVal('instruction')){
+    lines.push('');
+    lines.push('📢 오늘의 안전지시사항');
+    docVal('instruction').split('\n').forEach(function(x){ if (x.trim()) lines.push('· ' + x.trim()); });
   }
   lines.push('');
   lines.push('✅ TBM 서명: ' + logs.length + '건 (' + Object.keys(names).length + '명)');
@@ -1874,7 +2522,7 @@ function openSheet(title, bodyHtml){
 
 /* ================= global clicks ================= */
 document.addEventListener('click', function(e){
-  var t = e.target.closest ? e.target.closest('[data-act],[data-city],[data-proc],[data-chk],[data-delchk],[data-regdone],[data-regedit],[data-dellog],[data-q]') : null;
+  var t = e.target.closest ? e.target.closest('[data-act],[data-city],[data-proc],[data-cproc],[data-chk],[data-delchk],[data-regdone],[data-regedit],[data-dellog],[data-q]') : null;
   if (!t) return;
 
   var act = t.getAttribute('data-act');
@@ -1889,6 +2537,11 @@ document.addEventListener('click', function(e){
   if (act === 'addchk'){ addCheckSheet(); return; }
   if (act === 'addreg'){ regEditSheet(null); return; }
   if (act === 'go1'){ showTab(1); return; }
+  if (act === 'addproc'){ addProcSheet(); return; }
+  if (act === 'pdf'){ savePdf(); return; }
+  if (act === 'printdoc'){ printDoc(); return; }
+  if (act === 'savedochtml'){ saveDocHtml(); return; }
+  if (act === 'docedit'){ toggleDocEdit(); return; }
 
   var city = t.getAttribute('data-city');
   if (city){
@@ -1897,13 +2550,9 @@ document.addEventListener('click', function(e){
     return;
   }
   var proc = t.getAttribute('data-proc');
-  if (proc){
-    S.process = {date: todayKey(), key: proc};
-    store.set('tbm.process', S.process);
-    renderProcGrid(); renderProcTop(); renderChecklist(); renderWx(); renderQuiz(); renderDoc();
-    toast(PACKS[proc].name + ' 위험요인을 불러왔습니다', 'ok');
-    return;
-  }
+  if (proc){ pickProcess(proc); return; }
+  var cproc = t.getAttribute('data-cproc');
+  if (cproc){ pickCustomProcess(cproc); return; }
   var chk = t.getAttribute('data-chk');
   if (chk){ toggleCheck(chk); return; }
   var dchk = t.getAttribute('data-delchk');
@@ -2002,6 +2651,8 @@ function boot(){
   bindInputs();
 
   try { maybeRefreshWx(); } catch(e){}
+  if (S.docDate && S.docDate !== todayKey()){ S.doc = {}; S.docOpen = false; }
+  S.docDate = todayKey();
 
   var tab = '1';
   try { tab = sessionStorage.getItem('tbm.tab') || '1'; } catch(e){}
