@@ -808,7 +808,12 @@ function showTab(n, smooth){
     window.scrollTo(0, 0);
   }
   if (String(n) === '3') { renderQuiz(); renderDoc(); requestAnimationFrame(ensureSig); }
-  if (String(n) === '4') { renderReports(); renderRank(); }
+  if (String(n) === '4') {
+    renderReports(); renderRank();
+    /* 3번 탭에서 적은 이름을 신고자 칸에 이어서 채웁니다(비어 있을 때만) */
+    var rn = $('#rpName');
+    if (rn && !rn.value && S.name) rn.value = S.name;
+  }
 }
 $$('.tabbtn').forEach(function(b){
   b.addEventListener('click', function(){ showTab(b.getAttribute('data-tab')); });
@@ -5773,9 +5778,10 @@ function bindInputs(){
 
 /* 다른 사람과 폰을 같이 쓸 때 이름·소속을 한 번에 비웁니다 */
 function clearSignName(){
-  var n = $('#signName'), tm = $('#signTeam');
+  var n = $('#signName'), tm = $('#signTeam'), rn = $('#rpName');
   if (n) n.value = '';
   if (tm) tm.value = '';
+  if (rn) rn.value = '';            /* 4 아차사고 신고의 신고자 이름도 같이 비웁니다 */
   S.name = ''; S.team = '';
   try { localStorage.removeItem('tbm.name'); localStorage.removeItem('tbm.team'); } catch(e){}
   renderRank();
