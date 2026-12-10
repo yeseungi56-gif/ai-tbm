@@ -274,6 +274,66 @@ pre.sum{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:2
 #signBlock.pulse{animation:glow 1.1s ease 3;border-color:var(--y-deep)}
 @keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(255,212,0,0)}50%{box-shadow:0 0 0 7px rgba(255,212,0,.55)}}
 
+/* ---------- 현장 실시간 공유 · 본부 알림 ---------- */
+.syncrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 8px}
+.wholetag{font-size:12.5px;font-weight:900;padding:4px 9px;border-radius:999px;background:var(--bg);border:2px solid var(--line);color:var(--muted);white-space:nowrap}
+.wholetag.on{background:var(--green-bg);border-color:var(--green);color:var(--green)}
+.wholetag.off{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+.wholetag.wait{background:var(--amber-bg);border-color:var(--amber);color:var(--amber)}
+.codebox{display:flex;align-items:center;gap:10px;background:var(--bg);border:2px dashed var(--y-deep);border-radius:14px;padding:10px 12px;margin:0 0 8px}
+.codebox .cb-l{font-size:12px;font-weight:900;color:var(--muted);line-height:1.3}
+.codebox .cb-v{font-family:"Barlow Condensed",ui-monospace,SFMono-Regular,Menlo,monospace;font-size:31px;font-weight:900;letter-spacing:.16em;line-height:1.05}
+.minirow{display:flex;gap:7px;flex-wrap:wrap}
+.minirow .btn{width:auto;flex:1 1 40%;min-height:48px;font-size:15.5px;padding:8px 10px;margin:0}
+nav.tabs button{position:relative}
+.navbadge{position:absolute;top:3px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:11px;font-weight:900;
+  min-width:19px;height:19px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;line-height:1}
+.bell{position:relative;flex:0 0 auto;width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);
+  color:var(--fg);font-size:19px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.bell .nb{position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;font-size:11px;font-weight:900;min-width:20px;height:20px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
+.bell.ping{animation:bellping .8s ease 3}
+@keyframes bellping{0%,100%{transform:rotate(0)}25%{transform:rotate(-13deg)}75%{transform:rotate(13deg)}}
+.alertbar{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 64px);z-index:90;display:flex;gap:9px;align-items:center;
+  background:var(--red);color:#fff;border-radius:15px;padding:11px;box-shadow:0 10px 28px rgba(0,0,0,.32);animation:pop .25s ease}
+.alertbar[hidden]{display:none}
+.alertbar .ab-ico{font-size:24px;line-height:1;flex:0 0 auto}
+.alertbar .ab-main{flex:1 1 auto;min-width:0}
+.alertbar .ab-t{font-size:15px;font-weight:900;letter-spacing:-.02em}
+.alertbar .ab-s{font-size:13.5px;font-weight:800;opacity:.96;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.alertbar .ab-k{flex:0 0 auto;background:#FEE500;color:#191600;border:0;border-radius:11px;font-size:13px;font-weight:900;padding:9px 10px;cursor:pointer;font-family:inherit}
+.alertbar .ab-x{flex:0 0 auto;background:rgba(255,255,255,.22);color:#fff;border:0;border-radius:10px;width:32px;height:32px;font-size:15px;font-weight:900;cursor:pointer}
+#hqScreen{position:fixed;inset:0;z-index:70;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none}
+#hqScreen.on{display:block}
+.hq-top{position:sticky;top:0;background:var(--card);border-bottom:2px solid var(--y);padding:calc(env(safe-area-inset-top) + 10px) 13px 10px;display:flex;align-items:center;gap:9px;z-index:2}
+.hq-top h2{font-size:21px;flex:1 1 auto;min-width:0}
+.hq-body{padding:10px 13px calc(30px + env(safe-area-inset-bottom));max-width:780px;margin:0 auto}
+.hq-stat{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 4px}
+.hq-stat div{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:7px 3px;text-align:center}
+.hq-stat b{display:block;font-size:20px;letter-spacing:-.04em}
+.hq-stat span{font-size:11.5px;font-weight:900;color:var(--muted)}
+.frow{display:flex;gap:6px;overflow-x:auto;padding:7px 0 3px;scrollbar-width:none}
+.frow::-webkit-scrollbar{display:none}
+.fchip{flex:0 0 auto;border:2px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;font-size:14px;font-weight:900;padding:8px 12px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.fchip.on{background:var(--ink-strong);border-color:var(--ink-strong);color:var(--bg)}
+.hq-card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:11px 12px;margin:10px 0}
+.hq-card.fresh{border-color:var(--red);box-shadow:0 0 0 3px rgba(200,24,28,.14)}
+.hq-h{display:flex;gap:7px;align-items:flex-start}
+.hq-what{flex:1 1 auto;min-width:0;font-size:16.5px;font-weight:900;letter-spacing:-.02em;line-height:1.35}
+.st{flex:0 0 auto;font-size:12px;font-weight:900;border-radius:999px;padding:4px 8px;border:2px solid;white-space:nowrap}
+.st.s1{color:var(--red);border-color:var(--red);background:var(--red-bg)}
+.st.s2{color:var(--amber);border-color:var(--amber);background:var(--amber-bg)}
+.st.s3{color:var(--green);border-color:var(--green);background:var(--green-bg)}
+.hq-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:800;color:var(--muted);margin-top:5px}
+.hq-thumb{margin-top:7px;border-radius:9px;max-height:150px;object-fit:cover;border:1px solid var(--line)}
+.hq-act{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.hq-act button{flex:1 1 auto;min-height:44px;font-size:14px;font-weight:900;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer;font-family:inherit;padding:6px 8px}
+.hq-act .kk{background:#FEE500;border-color:#191600;color:#191600}
+.reg{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:11px 12px;margin:9px 0}
+.reg .reg-what{font-size:16px;font-weight:900;letter-spacing:-.02em;line-height:1.35}
+.reg .reg-act{display:flex;gap:6px;margin-top:8px}
+.reg .reg-act button{flex:0 1 auto;min-height:40px;font-size:13.5px;font-weight:900;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--fg);font-family:inherit;padding:5px 10px;cursor:pointer}
+.reg .reg-act .kk{background:#FEE500;border-color:#191600;color:#191600}
+
 /* ---------- nav ---------- */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);
   background:var(--card);border-top:3px solid var(--y);padding-bottom:env(safe-area-inset-bottom);
@@ -314,14 +374,20 @@ nav.tabs button.active{color:var(--fg);box-shadow:inset 0 4px 0 var(--y)}
       <div class="t2" id="todayLabel">오늘</div>
     </div>
   </div>
+  <button class="bell" id="bellBtn" data-act="hq" aria-label="아차사고 알림 · 전 현장 관리">🔔<span class="nb" id="bellBadge" hidden>0</span></button>
   <button class="chip" id="statusChip" data-act="go1">점검 전</button>
 </header>
 <div class="tape"></div>
+<div id="alertBar" class="alertbar" hidden></div>
 
 <main class="wrap">
   <!-- ========== TAB 1 ========== -->
   <section id="tab1" class="tab active">
     <div class="sec"><span class="num">1</span><h2>오늘 날씨 · 작업중지</h2></div>
+    <div class="card" id="siteSyncCard">
+      <div class="card-h">🔗 현장 실시간 공유 <span style="font-weight:800;font-size:13px">(같은 현장 코드 = 같은 화면)</span></div>
+      <div id="siteSyncBody"></div>
+    </div>
     <div class="card" id="siteCard">
       <div class="card-h">🏗️ 현장명 <span style="font-weight:800;font-size:13px;color:var(--muted)">(안전서류 「현장명」에 그대로 들어갑니다)</span></div>
       <input class="inp" id="siteTop" type="text" autocomplete="off" placeholder="예: 신안 ○○항 정비공사 현장" value="">
@@ -403,6 +469,12 @@ nav.tabs button.active{color:var(--fg);box-shadow:inset 0 4px 0 var(--y)}
   <!-- ========== TAB 4 ========== -->
   <section id="tab4" class="tab">
     <div class="sec"><span class="num">4</span><h2>아차사고 신고 · 랭킹</h2></div>
+    <div class="card" id="hqEntryCard">
+      <div class="card-h">📋 전 현장 관리 (본부)</div>
+      <p class="hint" style="margin:0 0 8px">모든 현장의 아차사고를 한 화면에서 현장·날짜·상태로 걸러 보고, CSV·PDF로 받습니다.</p>
+      <div id="hqEntryStat" style="font-size:14px;font-weight:900;color:var(--muted);margin:0 0 8px"></div>
+      <button class="btn btn-dark" data-act="hq">📋 전 현장 아차사고 취합 열기</button>
+    </div>
     <div id="reportWrap"></div>
     <div id="rankWrap"></div>
   </section>
@@ -413,8 +485,10 @@ nav.tabs button.active{color:var(--fg);box-shadow:inset 0 4px 0 var(--y)}
   <button class="tabbtn active" data-tab="1"><span class="ico">🌦️</span><span>1 날씨</span></button>
   <button class="tabbtn" data-tab="2"><span class="ico">🏗️</span><span>2 공정</span></button>
   <button class="tabbtn" data-tab="3"><span class="ico">✍️</span><span>3 서명</span></button>
-  <button class="tabbtn" data-tab="4"><span class="ico">🚨</span><span>4 아차사고</span><span>신고</span></button>
+  <button class="tabbtn" data-tab="4"><span class="ico">🚨</span><span>4 아차사고</span><span>신고</span><span class="navbadge" id="tab4Badge" hidden>0</span></button>
 </nav>
+
+<div id="hqScreen" aria-hidden="true"></div>
 
 <script>
 (function(){
@@ -649,6 +723,8 @@ PROC_ORDER.forEach(function(k){ PROC_TIPS[k] = PACKS[k].tip; });
 /* ================= state ================= */
 var S = {
   name: store.get('tbm.name', ''),
+  siteCode: store.get('tbm.site.code', ''),
+  siteName: store.get('tbm.site.name', ''),
   team: store.get('tbm.team', ''),
   city: store.get('tbm.city', null),
   sido: store.get('tbm.sido', '서울'),
@@ -736,6 +812,7 @@ function measureWx(lat, lon, label, cityKey, silent){
     store.set('tbm.weather', S.weather);
     if (cityKey) { S.city = cityKey; store.set('tbm.city', cityKey); }
     renderWx(); renderCities(); renderDoc(); renderHeader(); renderSchedule();
+    pushSite();
     if (!silent) toast('오늘 날씨 점검 완료', 'ok');
   }).catch(function(e){
     if (!silent) toast('날씨를 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.');
@@ -1211,6 +1288,7 @@ function pickProcess(key){
   S.process = {date: todayKey(), key: key};
   store.set('tbm.process', S.process);
   renderProcGrid(); renderProcTop(); renderChecklist(); renderRisk(); renderWx(); renderQuiz(); renderDoc();
+  pushSite();
   toast(packOf(key).name + ' 위험요인을 불러왔습니다', 'ok');
 }
 function pickCustomProcess(name){
@@ -2380,6 +2458,7 @@ $('#btnSign').addEventListener('click', function(){
   pendingPhoto = null;
   $('#signPhotoPrev').innerHTML = '';
   clearSig();
+  pushSignature(entry);
   renderLogs(); renderRank(); renderDoc();
   toast(name + '님 TBM 확인 완료! +20점', 'ok');
 });
@@ -2387,26 +2466,27 @@ $('#btnSign').addEventListener('click', function(){
 function renderLogs(){
   var box = $('#logWrap');
   var t = todayKey();
-  var todayLogs = S.logs.filter(function(l){ return l.date === t; });
+  var all = allLogsMerged();
+  var todayLogs = all.filter(function(l){ return l.date === t; });
   var names = {};
   todayLogs.forEach(function(l){ names[l.name] = 1; });
   var html = '<div class="sec" style="margin-top:22px"><span class="num">📋</span><h2>확인 이력</h2></div>';
   html += '<div class="card" style="display:flex;gap:10px;text-align:center">' +
     '<div style="flex:1"><div style="font-size:28px;font-weight:900">' + todayLogs.length + '</div><div style="font-size:13px;font-weight:900;color:var(--muted)">오늘 서명 건수</div></div>' +
     '<div style="flex:1;border-left:2px solid var(--line)"><div style="font-size:28px;font-weight:900">' + Object.keys(names).length + '</div><div style="font-size:13px;font-weight:900;color:var(--muted)">오늘 확인 인원</div></div>' +
-    '<div style="flex:1;border-left:2px solid var(--line)"><div style="font-size:28px;font-weight:900">' + S.logs.length + '</div><div style="font-size:13px;font-weight:900;color:var(--muted)">전체 누적</div></div>' +
+    '<div style="flex:1;border-left:2px solid var(--line)"><div style="font-size:28px;font-weight:900">' + all.length + '</div><div style="font-size:13px;font-weight:900;color:var(--muted)">전체 누적</div></div>' +
     '</div>';
-  if (!S.logs.length){
+  if (!all.length){
     html += '<div class="card"><div class="empty">아직 확인 이력이 없습니다.<br>위에서 이름·사진·서명을 넣고 제출해 주세요.</div></div>';
   } else {
-    html += '<div class="card"><div class="card-h">최근 서명 (최신 순)</div>';
-    S.logs.slice().reverse().slice(0, 40).forEach(function(l){
+    html += '<div class="card"><div class="card-h">최근 서명 (최신 순)' + (siteCode() ? ' · 같은 현장 공유' : '') + '</div>';
+    all.slice().reverse().slice(0, 40).forEach(function(l){
       var d = new Date(l.ts);
       html += '<div class="log">' +
-        '<div class="log-ph">' + (l.photo ? '<img src="' + l.photo + '" alt="현장 사진">' : '📷') + '</div>' +
+        '<div class="log-ph">' + (safeSrc(l.photo) ? '<img src="' + safeSrc(l.photo) + '" alt="현장 사진">' : '📷') + '</div>' +
         '<div class="log-main"><div class="log-name">' + esc(l.name) + (l.team ? '<span class="tag">' + esc(l.team) + '</span>' : '') + '</div>' +
         '<div class="log-time">' + (l.date === t ? '오늘 ' : (d.getMonth()+1) + '/' + d.getDate() + ' ') + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' · +20점</div>' +
-        (l.sign ? '<div class="log-sig"><img src="' + l.sign + '" alt="서명"></div>' : '') +
+        (safeSrc(l.sign) ? '<div class="log-sig"><img src="' + safeSrc(l.sign) + '" alt="서명"></div>' : '') +
         '</div><button class="log-del" data-dellog="' + l.id + '">✕</button></div>';
     });
     html += '</div>';
@@ -2551,59 +2631,89 @@ function celebrateAdvance(){
 }
 
 /* ================= near miss reports ================= */
+var rpPendingPhoto = null;
+function rpListHtml(merged, t){
+  if (!merged.length) return '';
+  var html = '<div style="margin-top:8px">';
+  merged.slice().reverse().slice(0, 8).forEach(function(r){
+    var d = new Date(r.ts);
+    var stt = r.status || '접수';
+    html += '<div class="reg"><div class="reg-what">' + esc(r.what) + '</div>' +
+      '<div class="reg-meta"><span>👤 ' + esc(r.name) + '</span><span>📍 ' + esc(r.place || '-') + '</span><span>' +
+      (r.date === t ? '오늘 ' : (d.getMonth()+1) + '/' + d.getDate() + ' ') + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</span>' +
+      (siteCode() ? '<span>🏗 ' + esc(r.siteName || docVal('site') || siteCode()) + '</span>' : '') +
+      '<span class="st ' + statusClass(stt) + '" style="font-size:11.5px;padding:2px 6px">' + esc(stt) + '</span></div>' +
+      (safeSrc(r.photo) ? '<img class="thumb" src="' + safeSrc(r.photo) + '" alt="신고 사진">' : '') +
+      '<div class="reg-act"><button class="kk" data-act="rp-kakao" data-id="' + esc(r.id) + '">💬 카톡으로 관리자에게 바로 전달</button></div></div>';
+  });
+  html += '</div>';
+  return html;
+}
+/* 신고 입력칸은 한 번만 만들고, 목록만 다시 그립니다
+   (4초마다 동기화될 때 입력 중인 내용이 지워지지 않게) */
 function renderReports(){
   var box = $('#reportWrap');
+  if (!box) return;
   var t = todayKey();
-  var today = S.reports.filter(function(r){ return r.date === t; });
-  var html = '<div class="card"><div class="card-h">🚨 아차사고 신고 (+30점)</div>';
-  html += '<p class="hint" style="margin:0 0 8px">"하마터면 큰일 날 뻔한 일"을 알려주세요. 위험요인을 미리 없애면 같은 사고를 막을 수 있습니다.</p>';
-  html += '<input class="inp" id="rpName" placeholder="신고자 이름" value="' + esc(S.name || '') + '" style="margin-bottom:8px">';
-  html += '<input class="inp" id="rpPlace" placeholder="위치 (예: A동 3층 개구부)" style="margin-bottom:8px">';
-  html += '<textarea class="inp" id="rpWhat" placeholder="어떤 일이 있었나요? (예: 자재가 발판 아래로 떨어질 뻔함)" style="margin-bottom:8px"></textarea>';
-  html += '<label class="photobtn" for="rpPhoto">📷 위험 사진 첨부 (선택)</label>';
-  html += '<input type="file" id="rpPhoto" accept="image/*" capture="environment" hidden>';
-  html += '<div id="rpPrev"></div>';
-  html += '<button class="btn btn-primary" id="rpSend" style="margin-top:12px">🚨 아차사고 신고하기 (+30점)</button>';
-  html += '<div style="font-size:14px;font-weight:900;color:var(--muted);margin-top:12px">오늘 신고 ' + today.length + '건 · 전체 ' + S.reports.length + '건</div>';
-  if (S.reports.length){
-    html += '<div style="margin-top:8px">';
-    S.reports.slice().reverse().slice(0, 8).forEach(function(r){
-      var d = new Date(r.ts);
-      html += '<div class="reg" style="padding:10px"><div class="reg-h">' + esc(r.what) + '</div>' +
-        '<div class="reg-meta"><span>👤 ' + esc(r.name) + '</span><span>📍 ' + esc(r.place || '-') + '</span><span>' +
-        (r.date === t ? '오늘 ' : (d.getMonth()+1) + '/' + d.getDate() + ' ') + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</span></div>' +
-        (r.photo ? '<img class="thumb" src="' + r.photo + '" alt="신고 사진">' : '') + '</div>';
-    });
-    html += '</div>';
-  }
-  html += '</div>';
-  box.innerHTML = html;
+  var merged = allReportsMerged();
+  var today = merged.filter(function(r){ return r.date === t; });
 
-  var rpPhoto = null;
-  $('#rpPhoto').addEventListener('change', function(e){
-    var f = e.target.files && e.target.files[0];
-    if (!f) return;
-    compressImage(f, 760, 0.6).then(function(u){ rpPhoto = u; $('#rpPrev').innerHTML = '<img class="prev" src="' + u + '" alt="신고 사진">'; })
-      .catch(function(){ toast('사진을 처리하지 못했습니다'); });
-    e.target.value = '';
-  });
-  $('#rpSend').addEventListener('click', function(){
-    var name = $('#rpName').value.trim();
-    var place = $('#rpPlace').value.trim();
-    var what = $('#rpWhat').value.trim();
-    if (!name){ toast('신고자 이름을 적어 주세요'); $('#rpName').focus(); return; }
-    if (!what){ toast('어떤 일이 있었는지 적어 주세요'); $('#rpWhat').focus(); return; }
-    S.reports.push({id: uid(), name: name, place: place, what: what, ts: Date.now(), date: todayKey(), photo: rpPhoto});
-    var ok = store.set('tbm.reports', S.reports);
-    if (!ok){
-      S.reports[S.reports.length - 1].photo = null;
-      ok = store.set('tbm.reports', S.reports);
-      if (!ok){ toast('저장 공간이 부족합니다'); S.reports.pop(); return; }
-    }
-    S.name = name; store.set('tbm.name', name);
-    renderReports(); renderRank(); renderDoc();
-    toast('신고 접수 완료! +30점', 'ok');
-  });
+  if (!box.querySelector('#rpFormCard')){
+    box.innerHTML =
+      '<div class="card" id="rpFormCard">' +
+        '<div class="card-h">🚨 아차사고 신고 (+30점)</div>' +
+        '<p class="hint" style="margin:0 0 8px">"하마터면 큰일 날 뻔한 일"을 알려주세요. 위험요인을 미리 없애면 같은 사고를 막을 수 있습니다.</p>' +
+        '<input class="inp" id="rpName" placeholder="신고자 이름" value="' + esc(S.name || '') + '" style="margin-bottom:8px">' +
+        '<input class="inp" id="rpPlace" placeholder="위치 (예: A동 3층 개구부)" style="margin-bottom:8px">' +
+        '<textarea class="inp" id="rpWhat" placeholder="어떤 일이 있었나요? (예: 자재가 발판 아래로 떨어질 뻔함)" style="margin-bottom:8px"></textarea>' +
+        '<label class="photobtn" for="rpPhoto">📷 위험 사진 첨부 (선택)</label>' +
+        '<input type="file" id="rpPhoto" accept="image/*" capture="environment" hidden>' +
+        '<div id="rpPrev"></div>' +
+        '<button class="btn btn-primary" id="rpSend" style="margin-top:12px">🚨 아차사고 신고하기 (+30점)</button>' +
+        '<div id="rpCount" style="font-size:14px;font-weight:900;color:var(--muted);margin-top:12px"></div>' +
+      '</div>' +
+      '<div id="rpList"></div>';
+
+    $('#rpPhoto').addEventListener('change', function(e){
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      compressImage(f, 760, 0.6).then(function(u){
+        rpPendingPhoto = u;
+        $('#rpPrev').innerHTML = '<img class="prev" src="' + u + '" alt="신고 사진">';
+      }).catch(function(){ toast('사진을 처리하지 못했습니다'); });
+      e.target.value = '';
+    });
+    $('#rpSend').addEventListener('click', function(){
+      var name = $('#rpName').value.trim();
+      var place = $('#rpPlace').value.trim();
+      var what = $('#rpWhat').value.trim();
+      if (!name){ toast('신고자 이름을 적어 주세요'); $('#rpName').focus(); return; }
+      if (!what){ toast('어떤 일이 있었는지 적어 주세요'); $('#rpWhat').focus(); return; }
+      S.reports.push({id: uid(), name: name, place: place, what: what, ts: Date.now(), date: todayKey(), photo: rpPendingPhoto, status: '접수', siteCode: siteCode(), siteName: docVal('site') || S.siteName || ''});
+      var rec = S.reports[S.reports.length - 1];
+      var ok = store.set('tbm.reports', S.reports);
+      if (!ok){
+        rec.photo = null;
+        ok = store.set('tbm.reports', S.reports);
+        if (!ok){ toast('저장 공간이 부족합니다'); S.reports.pop(); return; }
+      }
+      S.name = name; store.set('tbm.name', name);
+      $('#rpWhat').value = '';
+      $('#rpPlace').value = '';
+      rpPendingPhoto = null;
+      $('#rpPrev').innerHTML = '';
+      pushReport(rec);
+      renderReports(); renderRank(); renderDoc(); renderHQEntry();
+      toast('신고 접수 완료! +30점', 'ok');
+      reportDoneSheet(rec);
+    });
+  }
+
+  var c = $('#rpCount');
+  if (c) c.innerHTML = '오늘 신고 ' + today.length + '건 · 전체 ' + merged.length + '건' +
+    (siteCode() ? ' · ' + esc(siteCode()) + ' 현장 공유 중 (관리자 화면에 바로 표시)' : '');
+  var list = $('#rpList');
+  if (list) list.innerHTML = rpListHtml(merged, t);
 }
 
 /* ================= ranking ================= */
@@ -2617,7 +2727,7 @@ function leaderboard(){
     m[name][kind] += pts;
     m[name].cnt[kind] += 1;
   }
-  S.logs.forEach(function(l){ if (l.date === t) add(l.name, 20, 'sign'); });
+  todayLogsAll().forEach(function(l){ add(l.name, 20, 'sign'); });
   var st = (S.quiz && S.quiz.date === t) ? S.quiz : null;
   if (st && st.name){
     var c = quizCounts().correct;
@@ -2626,7 +2736,7 @@ function leaderboard(){
     if (!m[String(st.name).trim()]) m[String(st.name).trim()] = {name: st.name, sign: 0, quiz: 0, rep: 0, cnt: {sign: 0, quiz: 0, rep: 0}};
     m[String(st.name).trim()].cnt.quiz = c;
   }
-  S.reports.forEach(function(r){ if (r.date === t) add(r.name, 30, 'rep'); });
+  allReportsMerged().forEach(function(r){ if (r.date === t) add(r.name, 30, 'rep'); });
   var arr = Object.keys(m).map(function(k){
     var o = m[k];
     o.total = o.sign + o.quiz + o.rep;
@@ -2688,7 +2798,19 @@ var DOC_CSS =
 '.doc .doc-tips ol{margin:4px 0 0;padding-left:18px}' +
 '.doc .doc-muted{color:#777;font-size:13px;font-weight:700}' +
 '.doc .doc-proc{margin:8px 0}' +
-'.doc .doc-foot{margin-top:16px;border-top:1px dashed #bbb;padding-top:8px;font-size:11px;color:#666;line-height:1.5}';
+'.doc .doc-foot{margin-top:16px;border-top:1px dashed #bbb;padding-top:8px;font-size:11px;color:#666;line-height:1.5}' +
+/* 공식 TBM 양식(서식 2) */
+'.doc .tbf-official{display:inline-block;font-size:12px;font-weight:800;text-decoration:underline;margin:0 0 8px}' +
+'.doc .tbf-title{font-size:23px;font-weight:900;text-align:center;margin:0 0 10px;letter-spacing:-.02em}' +
+'.doc table.tbf{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11.5px}' +
+'.doc table.tbf td{border:1px solid #222;padding:3px 5px;vertical-align:middle;line-height:1.35;word-break:keep-all}' +
+'.doc table.tbf td.b{font-weight:900}' +
+'.doc table.tbf td.f-head{background:#F1F1F1}' +
+'.doc table.tbf td.f-head2{background:#ECECEC;text-align:left;padding-left:6px}' +
+'.doc table.tbf td.f-muted{background:#FAFAFA;color:#666;font-size:10px;font-weight:700}' +
+'.doc table.tbf td .tbf-sign{height:26px;width:auto;margin:0 auto}' +
+'.doc .tbf-sub{font-size:9.5px;color:#666;margin-top:2px;font-weight:700}' +
+'.doc .tbf-foot{margin-top:8px;border-top:1px dashed #bbb;padding-top:6px;font-size:10px;color:#666;line-height:1.5}';
 
 function injectDocCss(){
   if ($('#docCss')) return;
@@ -2706,109 +2828,253 @@ function docVal(k){
   return (v == null) ? '' : String(v);
 }
 function docLine(s){ return esc(s).replace(/\n/g, '<br>'); }
-function docBody(){
+/* =============== 공식 TBM 양식(서식 2) — 하나의 설계도(spec)를
+   화면 미리보기(HTML) · 캔버스 PDF/PNG · 미니앱 서버 PDF 가 함께 씁니다 =============== */
+
+function tbmBool(v, def){
+  if (v === '예' || v === '아니오') return v;
+  return def || '예';
+}
+function tbmTimeRange(){
+  var d = new Date();
+  var to = docVal('tbmTo') || (pad(d.getHours()) + ':' + pad(d.getMinutes()));
+  var x = new Date(d.getTime() - 20 * 60000);
+  var from = docVal('tbmFrom') || (pad(x.getHours()) + ':' + pad(x.getMinutes()));
+  return {from: from, to: to};
+}
+function tbmDateText(){
+  var v = docVal('tbmDate');
+  var d = new Date();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)){
+    var p = v.split('-');
+    d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  }
+  return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+}
+function tbmMark(on){ return on ? '■' : '□'; }
+function tbmProcessName(){
+  var cur = currentProcess();
+  return cur ? packOf(cur).name : '';
+}
+function tbmRiskItems(){
+  var t = todayKey(), cur = currentProcess();
+  if (!cur) return {items: [], checked: [], pk: null};
+  var a = allCheckItems(cur, t);
+  return {items: a.items || [], checked: (a.st && a.st.checked) || [], pk: a.pk};
+}
+function tbmWeathSummary(){
+  if (!wxOk()) return '날씨 점검 전';
+  var v = judge(S.weather.data), c = S.weather.data.current || {};
+  var wm = WMO[c.weather_code] || {t: ''};
+  return (wm.t || '') + ' ' + num(c.temperature_2m, 0).toFixed(1) + '℃ · 바람 ' + num(c.wind_speed_10m, 0).toFixed(1) +
+    'm/s · ' + v.title.replace(/^.. /, '').replace(/<[^>]+>/g, '');
+}
+function tbmWorkName(){
+  var site = docVal('site') || S.siteName || '';
+  var pn = tbmProcessName();
+  if (docVal('workName')) return docVal('workName');
+  return [site, pn].filter(Boolean).join(' / ') || '-';
+}
+function tbmWorkDesc(){
+  if (docVal('workDesc')) return docVal('workDesc');
+  var pn = tbmProcessName();
+  var rows = todayRows();
+  var detail = rows.slice(0, 3).map(function(r){ return (r.task || r.process || '').trim(); }).filter(Boolean).join(', ');
+  var out = [];
+  if (pn) out.push('오늘 공정: ' + pn);
+  if (detail) out.push('세부작업: ' + detail);
+  out.push('기상/판정: ' + tbmWeathSummary());
+  var tips = [];
+  if (wxOk()){
+    judge(S.weather.data).tips.forEach(function(x){ tips.push(x); });
+  }
+  if (tips.length) out.push('주의: ' + tips.slice(0, 2).join(' / '));
+  return out.join('\n');
+}
+function tbmPlace(){
+  var c = cityOf(S.city);
+  var region = c ? c.name : ((S.weather && S.weather.label) || '');
+  var place = docVal('place') || '';
+  return [region, place].filter(Boolean).join(' · ') || '-';
+}
+function tbmLeader(){
+  return {
+    org: docVal('leaderOrg') || '',
+    rank: docVal('leaderRank') || '',
+    name: docVal('leaderName') || docVal('manager') || ''
+  };
+}
+function tbmKeyRisk(){
+  var r = tbmRiskItems();
+  if (docVal('keyRisk')) return docVal('keyRisk');
+  return r.items.length ? r.items[0].h : '';
+}
+function tbmKeyRiskAction(){
+  var r = tbmRiskItems();
+  if (docVal('keyRiskAction')) return docVal('keyRiskAction');
+  return r.items.length ? (r.items[0].a || '') : '';
+}
+function tbmAttendees(){
+  var logs = todayLogsAll();
+  var seen = {}, out = [];
+  logs.forEach(function(l){
+    var n = String(l.name || '').trim();
+    if (!n || seen[n]) return;
+    seen[n] = 1;
+    out.push({name: n, sign: l.sign || ''});
+  });
+  return out;
+}
+
+/* --- 설계도(spec): rows[].cells[{c,w,r,t,b,fs,al,fill,sub,img,minH}] --- */
+function tbmFormSpec(){
+  var r = tbmRiskItems();
+  var risks = r.items.slice(0, 4);
   var t = todayKey();
-  var v = wxOk() ? judge(S.weather.data) : null;
-  var plist = todayProcesses();
-  var logs = S.logs.filter(function(l){ return l.date === t; });
-  var reps = S.reports.filter(function(r){ return r.date === t; });
-  var h = '';
+  var tr = tbmTimeRange();
+  var leader = tbmLeader();
+  var same = tbmBool(docVal('tbmSame'), '예');
+  var riskDone = tbmBool(docVal('riskDone'), '예');
 
-  h += '<div class="doc-title">🦺 현장 TBM 안전서류</div>';
-  h += '<div class="doc-sub">' + esc(fullDateLabel()) + ' · 작성 ' + hhmm(new Date()) + '</div>';
+  var rows = [];
+  function row(cells){ rows.push({cells: cells}); }
 
-  h += '<table class="doc-t"><tr><th style="width:22%">현장명</th><td>' + esc(docVal('site') || '-') + '</td>' +
-       '<th style="width:22%">작업 위치</th><td>' + esc(docVal('place') || '-') + '</td></tr>' +
-       '<tr><th>관리감독자</th><td>' + esc(docVal('manager') || '-') + '</td>' +
-       '<th>작성자</th><td>' + esc(docVal('writer') || S.name || '-') + '</td></tr></table>';
-
-  /* 1. 날씨 */
-  h += '<h4 class="doc-h4">1. 오늘 날씨 · 작업중지 점검</h4>';
-  if (v){
-    var c = S.weather.data.current || {}, dl = S.weather.data.daily || {};
-    h += '<div class="doc-verdict ' + v.level + '">' + v.emoji + ' ' + esc(v.title.replace(/^.. /, '')) +
-      '<span>' + ' · ' + esc(S.weather.label || '') + '</span></div>';
-    h += '<table class="doc-t"><tr><th>기온</th><th>체감</th><th>풍속</th><th>순간풍속</th><th>강수</th><th>최고/최저</th></tr><tr>' +
-      '<td>' + num(c.temperature_2m, 0).toFixed(1) + '℃</td>' +
-      '<td>' + num(c.apparent_temperature, 0).toFixed(1) + '℃</td>' +
-      '<td>' + num(c.wind_speed_10m, 0).toFixed(1) + 'm/s</td>' +
-      '<td>' + num(c.wind_gusts_10m, 0).toFixed(1) + 'm/s</td>' +
-      '<td>' + mm(c.precipitation) + 'mm</td>' +
-      '<td>' + num((dl.temperature_2m_max || [])[0], 0).toFixed(1) + ' / ' + num((dl.temperature_2m_min || [])[0], 0).toFixed(1) + '℃</td>' +
-      '</tr></table>';
-    h += '<ul class="doc-ul">' + v.reasons.map(function(r){ return '<li>' + r.t + '</li>'; }).join('') + '</ul>';
-    if (v.tips.length){
-      h += '<div class="doc-tips"><b>오늘의 주의사항</b><ol>' +
-        v.tips.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></div>';
+  row([
+    {c: 0, w: 1, t: 'TBM 일시', b: 1, al: 'center', fill: 'head', fs: 10.5},
+    {c: 1, w: 5, t: tbmDateText() + '   ' + tr.from + ' ~ ' + tr.to +
+      '      작업날짜와 동일함 (' + tbmMark(same === '예') + '예, ' + tbmMark(same !== '예') + '아니오)', fs: 10.5}
+  ]);
+  row([
+    {c: 0, w: 1, t: '작 업 명', b: 1, al: 'center', fill: 'head', fs: 10.5},
+    {c: 1, w: 5, t: tbmWorkName(), fs: 10.5, minH: 26}
+  ]);
+  row([
+    {c: 0, w: 1, t: '작업내용', b: 1, al: 'center', fill: 'head', fs: 10.5},
+    {c: 1, w: 5, t: tbmWorkDesc(), fs: 10, minH: 44}
+  ]);
+  row([
+    {c: 0, w: 1, t: 'TBM 장소', b: 1, al: 'center', fill: 'head', fs: 10.5},
+    {c: 1, w: 2, t: tbmPlace(), fs: 10.5, minH: 26},
+    {c: 3, w: 1, t: '위험성평가\n실시여부', b: 1, al: 'center', fill: 'head', fs: 10},
+    {c: 4, w: 2, t: '예 ' + tbmMark(riskDone === '예') + '      아니오 ' + tbmMark(riskDone !== '예'), fs: 10.5, al: 'center'}
+  ]);
+  row([
+    {c: 0, w: 2, t: '잠재위험요인', b: 1, al: 'center', fill: 'head', fs: 10.5},
+    {c: 2, w: 4, t: '대책   (※ 제거 → 대체 → 통제 순서 고려)', b: 1, al: 'center', fill: 'head', fs: 10.5}
+  ]);
+  if (!risks.length){
+    row([{c: 0, w: 2, t: '(오늘 공정을 먼저 골라 주세요 — 2 공정)', fs: 9.5, fill: 'muted'},
+         {c: 2, w: 4, t: '', fs: 9.5, minH: 30}]);
+  }
+  risks.forEach(function(it){
+    row([{c: 0, w: 2, t: it.h, fs: 9.6, minH: 30},
+         {c: 2, w: 4, t: it.a || '', fs: 9.6, minH: 30}]);
+  });
+  for (var i = risks.length; i < 3; i++){
+    row([{c: 0, w: 2, t: '', fs: 9.6, minH: 28}, {c: 2, w: 4, t: '', fs: 9.6, minH: 28}]);
+  }
+  row([
+    {c: 0, w: 1, r: 2, t: '중점위험\n요인', b: 1, al: 'center', fill: 'head', fs: 10.5},
+    {c: 1, w: 1, t: '선정', b: 1, al: 'center', fill: 'head', fs: 10},
+    {c: 2, w: 4, t: tbmKeyRisk() || '-', fs: 10, minH: 28,
+      sub: '※ 잠재위험요인 ①~③ 중 중요위험 1개를 선정하여 기재함'}
+  ]);
+  row([
+    {c: 1, w: 1, t: '대책', b: 1, al: 'center', fill: 'head', fs: 10},
+    {c: 2, w: 4, t: tbmKeyRiskAction() || '', fs: 10, minH: 30}
+  ]);
+  row([
+    {c: 0, w: 1, t: 'TBM 리더 확인', b: 1, al: 'center', fill: 'head', fs: 10.5},
+    {c: 1, w: 5, t: '• 소속 : ' + leader.org + '        • 직책: ' + leader.rank + '        • 성명: ' + leader.name + '     (서명)',
+      fs: 10.5, minH: 28}
+  ]);
+  /* 작업 전 안전조치 확인 */
+  row([{c: 0, w: 6, t: '■  작업 전 안전조치 확인   ※ 위 잠재위험요인(중점위험 포함) 안전조치 여부 재확인', b: 1, fs: 10.5, fill: 'head2'}]);
+  row([
+    {c: 0, w: 2, t: '잠재위험요소(중점위험 포함)', b: 1, al: 'center', fill: 'head', fs: 10},
+    {c: 2, w: 2, t: '조 치 여 부', b: 1, al: 'center', fill: 'head', fs: 10},
+    {c: 4, w: 2, t: '‘아니오’인 경우 조치 내용', b: 1, al: 'center', fill: 'head', fs: 10}
+  ]);
+  var chk = risks.length ? risks : [{h: '', a: ''}, {h: '', a: ''}, {h: '', a: ''}];
+  chk.forEach(function(it){
+    var on = it.id ? (r.checked.indexOf(it.id) >= 0) : false;
+    row([
+      {c: 0, w: 2, t: it.h || '', fs: 9.6, minH: 26},
+      {c: 2, w: 2, t: '예 ' + tbmMark(on) + ',   아니오 ' + tbmMark(!on), fs: 9.8, al: 'center'},
+      {c: 4, w: 2, t: on ? '' : (docVal('fixNote') || ''), fs: 9.4, minH: 26}
+    ]);
+  });
+  /* 일일 안전점검 결과 */
+  row([{c: 0, w: 6, t: '■  작업 전 일일 안전점검 시행 결과', b: 1, fs: 10.5, fill: 'head2'}]);
+  row([{c: 0, w: 6, t: '※ 위험요인 중 조치가 되지 않은 사항, 작업자의 TBM내용 숙지 여부 중점체크', fs: 8.8, fill: 'muted'}]);
+  row([{c: 0, w: 6, t: docVal('dailyCheck') || '', fs: 9.8, minH: 78}]);
+  /* 종료 미팅 */
+  row([{c: 0, w: 6, t: '■  작업 후 종료 미팅(중점대책의 실효성)', b: 1, fs: 10.5, fill: 'head2'}]);
+  row([{c: 0, w: 6, t: docVal('closing') || '', fs: 9.8, minH: 70}]);
+  /* 참석자 확인 */
+  row([{c: 0, w: 6, t: '■  참석자 확인   ※ TBM에 참여하지 않은 작업자를 확인하여 미팅 참석 유도', b: 1, fs: 10.5, fill: 'head2'}]);
+  row([
+    {c: 0, w: 1, t: '이 름', b: 1, al: 'center', fill: 'head', fs: 9.8},
+    {c: 1, w: 1, t: '서 명', b: 1, al: 'center', fill: 'head', fs: 9.8},
+    {c: 2, w: 1, t: '이 름', b: 1, al: 'center', fill: 'head', fs: 9.8},
+    {c: 3, w: 1, t: '서 명', b: 1, al: 'center', fill: 'head', fs: 9.8},
+    {c: 4, w: 1, t: '이 름', b: 1, al: 'center', fill: 'head', fs: 9.8},
+    {c: 5, w: 1, t: '서 명', b: 1, al: 'center', fill: 'head', fs: 9.8}
+  ]);
+  var people = tbmAttendees();
+  var slots = Math.max(5, Math.ceil(people.length / 3));
+  for (var s2 = 0; s2 < slots; s2++){
+    var cells = [];
+    for (var k = 0; k < 3; k++){
+      var p = people[s2 * 3 + k];
+      cells.push({c: k * 2, w: 1, t: p ? p.name : '', fs: 9.6, al: 'center', minH: 34});
+      cells.push({c: k * 2 + 1, w: 1, t: '', img: p && p.sign ? p.sign : '', fs: 9.6, al: 'center', minH: 34});
     }
-  } else {
-    h += '<p class="doc-muted">날씨 점검 전 — 앱에서 「내 위치로 오늘 날씨 점검」을 눌러 주세요.</p>';
+    row(cells);
   }
-  if (docVal('weatherNote')){
-    h += '<div class="doc-proc"><b>날씨 · 작업중지 특이사항</b><br>' + docLine(docVal('weatherNote')) + '</div>';
-  }
+  return {
+    official: '<서식 2> Tool Box Meeting 회의록(양식)',
+    title: 'Tool Box Meeting 회의록(양식)',
+    cols: [19, 14, 15, 16, 18, 18],
+    rows: rows,
+    dateLabel: t,
+    appUrl: appUrl()
+  };
+}
 
-  /* 2. 공정 · 위험성평가 */
-  h += '<h4 class="doc-h4">2. 오늘 공정 · 위험성평가</h4>';
-  if (plist.length){
-    plist.forEach(function(k){
-      var a = allCheckItems(k, t), pk = a.pk, st = a.st, rdoc = a.rdoc;
-      var items = a.items;
-      var done = items.filter(function(it){ return st.checked.indexOf(it.id) >= 0; }).length;
-      h += '<div class="doc-proc"><b>' + pk.emoji + ' ' + esc(pk.name) + '</b> — 수시 위험성평가 확인 ' + done + '/' + items.length +
-        (rdoc ? ' · 위험성평가표 ' + esc(rdoc.fname) + '에서 ' + rdoc.items.length + '건 반영' : '') +
-        '<table class="doc-t"><thead><tr><th>위험요인</th><th>개선대책</th><th>확인</th></tr></thead><tbody>';
-      items.forEach(function(it){
-        var on = st.checked.indexOf(it.id) >= 0;
-        h += '<tr><td>' + esc(it.h) + '</td><td>' + esc(it.a || '') + '</td><td class="' + (on ? 'yes' : 'no') + '">' +
-          (on ? '✔ 확인' : '미확인') + '</td></tr>';
-      });
-      h += '</tbody></table></div>';
+/* --- 미리보기(HTML) --- */
+function tbmFormHtml(spec){
+  var total = spec.cols.reduce(function(a, b){ return a + b; }, 0);
+  var h = '<div class="tbfwrap">';
+  h += '<div class="tbf-official">' + esc(spec.official) + '</div>';
+  h += '<div class="tbf-title">' + esc(spec.title) + '</div>';
+  h += '<table class="tbf"><colgroup>' + spec.cols.map(function(w){
+    return '<col style="width:' + (w / total * 100).toFixed(2) + '%">';
+  }).join('') + '</colgroup><tbody>';
+  spec.rows.forEach(function(r){
+    h += '<tr>';
+    (r.cells || []).forEach(function(c){
+      var cls = 'tbf-c' + (c.fill ? ' f-' + c.fill : '') + (c.b ? ' b' : '');
+      var st = 'text-align:' + (c.al || 'left') + ';' + (c.fs ? 'font-size:' + (c.fs + 1.5) + 'px;' : '');
+      if (c.minH) st += 'height:' + Math.max(18, c.minH * 0.82) + 'px;';
+      h += '<td class="' + cls + '" style="' + st + '"' + (c.w > 1 ? ' colspan="' + c.w + '"' : '') +
+        (c.r > 1 ? ' rowspan="' + c.r + '"' : '') + '>';
+      if (c.img) h += '<img class="tbf-sign" src="' + safeSrc(c.img) + '" alt="서명">';
+      else h += docLine(c.t || '').replace(/\n/g, '<br>');
+      if (c.sub) h += '<div class="tbf-sub">' + esc(c.sub) + '</div>';
+      h += '</td>';
     });
-  } else {
-    h += '<p class="doc-muted">오늘 공정 미선택 — 「2 공정」에서 공정을 골라 주세요.</p>';
-  }
-  if (docVal('riskNote')){
-    h += '<div class="doc-proc"><b>수시 위험성평가 비고</b><br>' + docLine(docVal('riskNote')) + '</div>';
-  }
-
-  /* 3. 서명 */
-  h += '<h4 class="doc-h4">3. 근로자 TBM 확인 (' + logs.length + '건)</h4>';
-  if (logs.length){
-    h += '<table class="doc-t doc-sign"><thead><tr><th>이름</th><th>소속·직종</th><th>시간</th><th>서명</th></tr></thead><tbody>';
-    logs.forEach(function(l){
-      var d = new Date(l.ts);
-      h += '<tr><td>' + esc(l.name) + '</td><td>' + esc(l.team || '-') + '</td><td>' + hhmm(d) + '</td>' +
-        '<td>' + (l.sign ? '<img src="' + l.sign + '" alt="서명">' : '-') + '</td></tr>';
-    });
-    h += '</tbody></table>';
-    var photos = logs.filter(function(l){ return l.photo; }).slice(0, 6);
-    if (photos.length){
-      h += '<div class="doc-photos">' + photos.map(function(l){
-        return '<figure><img src="' + l.photo + '" alt="현장 사진"><figcaption>' + esc(l.name) + '</figcaption></figure>';
-      }).join('') + '</div>';
-    }
-  } else {
-    h += '<p class="doc-muted">아직 서명 이력이 없습니다.</p>';
-  }
-
-  /* 4. 아차사고 */
-  if (reps.length){
-    h += '<h4 class="doc-h4">4. 아차사고 신고 (' + reps.length + '건)</h4><ul class="doc-ul">';
-    reps.forEach(function(r){
-      h += '<li><b>' + esc(r.name) + '</b> · ' + esc(r.place || '-') + ' — ' + esc(r.what) + '</li>';
-    });
-    h += '</ul>';
-  }
-
-  /* 5. 주요 안전지시사항 */
-  if (docVal('instruction')){
-    h += '<h4 class="doc-h4">5. 오늘의 주요 안전지시사항</h4><div class="doc-proc">' + docLine(docVal('instruction')) + '</div>';
-  }
-
-  h += '<div class="doc-foot">※ 이 서류는 앱이 자동으로 작성한 참고 자료입니다. 최종 안전조치는 현장 안전관리자 판단에 따릅니다.<br>' +
-    '앱 주소: ' + esc(appUrl()) + '</div>';
+    h += '</tr>';
+  });
+  h += '</tbody></table>';
+  h += '<div class="tbf-foot">※ 이 서류는 앱이 자동으로 채운 참고 자료입니다. 최종 안전조치는 현장 안전관리자 판단에 따릅니다. · 앱 주소: ' + esc(spec.appUrl || appUrl()) + '</div>';
+  h += '</div>';
   return h;
+}
+
+function docBody(){
+  var spec = tbmFormSpec();
+  return tbmFormHtml(spec);
 }
 function hhmm(d){ return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 
@@ -2830,6 +3096,7 @@ function setDocField(k, v){
     var t = $('#siteTop');
     if (t && t !== document.activeElement) t.value = v;
   }
+  pushSite();
   renderDocPreview();
 }
 function renderSiteTop(){
@@ -2847,17 +3114,48 @@ function docEditHtml(){
       (area ? '<textarea class="inp" data-doc="' + k + '" rows="' + (rows || 3) + '" placeholder="' + esc(ph) + '">' + esc(docVal(k)) + '</textarea>'
             : '<input class="inp" data-doc="' + k + '" type="text" placeholder="' + esc(ph) + '" value="' + esc(docVal(k)) + '">');
   }
+  function sel(k, label, opts, def){
+    var cur = docVal(k) || def;
+    return '<label class="fl">' + label + '</label><select class="inp" data-doc="' + k + '">' +
+      opts.map(function(o){ return '<option value="' + esc(o) + '"' + (cur === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') +
+      '</select>';
+  }
+  function dt(k, label, type, def, ph){
+    return '<label class="fl">' + label + '</label><input class="inp" data-doc="' + k + '" type="' + type + '" value="' +
+      esc(docVal(k) || def) + '" placeholder="' + esc(ph || '') + '">';
+  }
+  var tr = tbmTimeRange();
   return '<div style="border:2px dashed var(--y-deep);border-radius:14px;padding:12px;margin:12px 0;background:var(--bg)">' +
-    '<div style="font-size:15px;font-weight:900;color:var(--amber);margin-bottom:6px">✏️ 다운로드 전에 서류를 고칩니다 (바로 아래 미리보기·PDF에 반영)</div>' +
+    '<div style="font-size:15px;font-weight:900;color:var(--amber);margin-bottom:6px">✏️ 공식 TBM 양식(서식 2) 빈칸 채우기 — 아래 미리보기·PDF에 바로 반영</div>' +
+
     '<div class="inp-grid">' +
       '<div>' + f('site', '현장명', '예: 여의도 H공구 현장') + '</div>' +
-      '<div>' + f('place', '작업 위치', '예: A동 3층 외벽') + '</div>' +
-      '<div>' + f('manager', '관리감독자', '예: 김현수') + '</div>' +
-      '<div>' + f('writer', '작성자', S.name || '예: 이예승') + '</div>' +
+      '<div>' + f('place', 'TBM 장소(작업 위치)', '예: A동 3층 외벽') + '</div>' +
     '</div>' +
-    f('weatherNote', '날씨 · 작업중지 특이사항', '예: 오후 3시부터 강풍 예보로 고소작업 중지, 자재 결속 완료', true, 2) +
-    f('instruction', '오늘의 주요 안전지시사항', '예: 1) 안전대 걸이 지점 확인 2) 발판 위 공구 결속 3) 하부 출입통제 유지', true, 4) +
-    f('riskNote', '수시 위험성평가 비고', '예: 개구부 난간 미설치 1건 즉시 보수, 나머지 확인 완료', true, 2) +
+    '<label class="fl">TBM 일시</label>' +
+    '<div class="inp-grid">' +
+      '<div><input class="inp" data-doc="tbmDate" type="date" value="' + esc(docVal('tbmDate') || todayKey()) + '"></div>' +
+      '<div style="display:flex;gap:6px">' +
+        '<input class="inp" data-doc="tbmFrom" type="time" value="' + esc(tr.from) + '">' +
+        '<input class="inp" data-doc="tbmTo" type="time" value="' + esc(tr.to) + '">' +
+      '</div>' +
+    '</div>' +
+    sel('tbmSame', '작업날짜와 동일함', ['예', '아니오'], '예') +
+    f('workName', '작업명', '비우면 「현장명 / 오늘 공정」으로 채웁니다') +
+    f('workDesc', '작업내용', '비우면 오늘 공정·기상 판정으로 채웁니다', true, 3) +
+    sel('riskDone', '위험성평가 실시여부', ['예', '아니오'], '예') +
+    f('keyRisk', '중점위험요인 선정', '비우면 잠재위험요인 1번이 들어갑니다') +
+    f('keyRiskAction', '중점위험요인 대책', '비우면 그 위험요인의 개선대책이 들어갑니다', true, 2) +
+    f('fixNote', '「아니오」인 경우 조치 내용', '예: 개구부 난간 즉시 설치 완료', true, 2) +
+    '<label class="fl">TBM 리더 확인</label>' +
+    '<div class="inp-grid" style="grid-template-columns:1fr 1fr 1fr">' +
+      '<input class="inp" data-doc="leaderOrg" placeholder="소속" value="' + esc(docVal('leaderOrg')) + '">' +
+      '<input class="inp" data-doc="leaderRank" placeholder="직책" value="' + esc(docVal('leaderRank')) + '">' +
+      '<input class="inp" data-doc="leaderName" placeholder="성명" value="' + esc(docVal('leaderName') || docVal('manager')) + '">' +
+    '</div>' +
+    f('dailyCheck', '작업 전 일일 안전점검 시행 결과', '예: 개구부 난간 미설치 1건 즉시 보수, 나머지 확인 완료', true, 3) +
+    f('closing', '작업 후 종료 미팅(중점대책의 실효성)', '예: 중점대책(안전대 걸이) 실효성 확인, 추가 걸이 지점 2곳 보강', true, 3) +
+    f('instruction', '오늘의 주요 안전지시사항(카톡 요약에 사용)', '예: 1) 안전대 걸이 지점 확인 2) 공구 결속', true, 3) +
     '<button class="btn btn-sm btn-line" data-act="docedit" style="margin-top:10px">✔ 편집 닫기 (미리보기만 보기)</button>' +
     '</div>';
 }
@@ -3645,6 +3943,132 @@ function docLayout(meta, imgs){
   return {w: W, h: Math.round(y + PAD), ops: ops};
 }
 
+/* 공식 TBM 양식(서식 2) → 캔버스 그리기 명령 */
+function docFormLayout(spec, imgs){
+  var W = 1240, PAD = 58, CW = W - PAD * 2;
+  var ops = [], mc = docMeasureCtx();
+  var y = 44;
+  function txt(str, x, yy, font, color, align){
+    ops.push({o: 'text', s: String(str == null ? '' : str), x: x, y: yy, font: font, color: color || DOC_INK, align: align || 'left'});
+  }
+  /* 서식 표기 + 밑줄 */
+  var offFont = docFont(23, 700);
+  mc.font = offFont;
+  var offW = Math.min(CW, mc.measureText(spec.official || '').width);
+  txt(spec.official || '', PAD, y, offFont, DOC_INK);
+  ops.push({o: 'line', x1: PAD, y1: y + 8, x2: PAD + offW, y2: y + 8, color: DOC_INK, w: 1.6});
+  y += 34;
+  /* 제목 */
+  var titleFont = docFont(46, 900);
+  txt(spec.title || '', PAD + CW / 2, y + 36, titleFont, DOC_INK, 'center');
+  y += 62;
+
+  var cols = spec.cols || [16, 15, 16, 17, 18, 18];
+  var tot = cols.reduce(function(a, b){ return a + b; }, 0) || 1;
+  var xs = [], ws = [], acc = PAD;
+  cols.forEach(function(c){
+    var w = CW * c / tot;
+    xs.push(acc); ws.push(w); acc += w;
+  });
+  function cw(c){ var w = 0; for (var i = 0; i < (c.w || 1); i++) w += ws[(c.c || 0) + i] || 0; return w; }
+  function cx(c){ return xs[c.c || 0]; }
+
+  var rows = spec.rows || [];
+  var rowH = [], need = [];
+  rows.forEach(function(r, ri){
+    var h = 18;
+    (r.cells || []).forEach(function(c){
+      var pad = 12;
+      var fsz = c.fs || 10;
+      var inner = cw(c) - pad;
+      var body = '';
+      if (!c.img && c.t) body = String(c.t);
+      var lines = body ? docWrap(mc, body, docFont(fsz * 1.35, c.b ? 900 : 500), inner) : [''];
+      var hh = lines.length * Math.round(fsz * 1.35 * 1.42) + 12;
+      if (c.sub) hh += Math.round(fsz * 1.1) + 6;
+      if (c.img) hh = Math.max(hh, 42);
+      if (c.minH) hh = Math.max(hh, c.minH);
+      if ((c.r || 1) === 1) h = Math.max(h, hh);
+      else need[ri] = Math.max(need[ri] || 0, {h: hh, span: c.r || 1}.h);
+    });
+    rowH.push(h);
+  });
+  /* 세로 병합 셀 높이 보정 */
+  rows.forEach(function(r, ri){
+    (r.cells || []).forEach(function(c){
+      var span = c.r || 1;
+      if (span < 2) return;
+      var fsz = c.fs || 10, pad = 12;
+      var body = c.t ? String(c.t) : '';
+      var lines = body ? docWrap(mc, body, docFont(fsz * 1.35, c.b ? 900 : 500), cw(c) - pad) : [''];
+      var hh = lines.length * Math.round(fsz * 1.35 * 1.42) + 12;
+      if (c.minH) hh = Math.max(hh, c.minH);
+      var have = 0;
+      for (var k = 0; k < span; k++) have += rowH[ri + k] || 0;
+      if (hh > have) rowH[ri + span - 1] += (hh - have);
+    });
+  });
+
+  /* A4 한 장에 꽉 차게 행 높이를 고르게 늘립니다 (공식 양식과 같은 비율) */
+  var targetH = 1754 - 110;
+  var sumH = rowH.reduce(function(a, b){ return a + b; }, 0);
+  if (sumH > 0 && sumH < targetH){
+    var extra = (targetH - sumH) / rowH.length;
+    for (var ri2 = 0; ri2 < rowH.length; ri2++) rowH[ri2] += extra;
+  }
+  var rowY = [], cy = y;
+  rowH.forEach(function(h){ rowY.push(cy); cy += h; });
+  var bottom = cy;
+
+  var FILL = {head: '#F1F1F1', head2: '#ECECEC', muted: '#FAFAFA'};
+  /* 바탕색 */
+  rows.forEach(function(r, ri){
+    (r.cells || []).forEach(function(c){
+      if (!c.fill) return;
+      var x = cx(c), w = cw(c), h = 0;
+      for (var k = 0; k < (c.r || 1); k++) h += rowH[ri + k] || 0;
+      if (h <= 0) return;
+      ops.push({o: 'rect', x: x, y: rowY[ri], w: w, h: h, fill: FILL[c.fill] || '#F1F1F1', stroke: null});
+    });
+  });
+  /* 테두리 + 글자 + 서명 */
+  rows.forEach(function(r, ri){
+    (r.cells || []).forEach(function(c){
+      var x = cx(c), w = cw(c), h = 0;
+      for (var k = 0; k < (c.r || 1); k++) h += rowH[ri + k] || 0;
+      if (h <= 0 || w <= 0) return;
+      ops.push({o: 'rect', x: x, y: rowY[ri], w: w, h: h, fill: null, stroke: '#222222', lw: 1.4});
+      var fsz = c.fs || 10;
+      var font = docFont(fsz * 1.35, c.b ? 900 : 500);
+      var inner = w - 12;
+      if (c.img && imgs && imgs[c.img]){
+        var im = imgs[c.img];
+        var ih = Math.min(h - 10, 40);
+        var iw = ih * (im.width / im.height || 0.3);
+        if (iw > inner) { iw = inner; ih = iw * (im.height / im.width || 3); }
+        ops.push({o: 'img', x: x + (w - iw) / 2, y: rowY[ri] + (h - ih) / 2, w: iw, h: ih, el: im});
+        return;
+      }
+      var body = c.t == null ? '' : String(c.t);
+      var lines = body ? docWrap(mc, body, font, inner) : [];
+      var lh = Math.round(fsz * 1.35 * 1.42);
+      var subH = c.sub ? Math.round(fsz * 1.05) + 6 : 0;
+      var contentH = lines.length * lh + subH;
+      var ty = rowY[ri] + Math.max(6, (h - contentH) / 2) + Math.round(fsz * 0.95);
+      var tx = c.al === 'center' ? x + w / 2 : x + 6;
+      lines.forEach(function(ln, i){
+        txt(ln, tx, ty + i * lh, font, DOC_INK, c.al === 'center' ? 'center' : 'left');
+      });
+      if (c.sub){
+        txt(c.sub, c.al === 'center' ? x + w / 2 : x + 6, ty + lines.length * lh + 2,
+          docFont(fsz * 1.0, 500), '#666666', c.al === 'center' ? 'center' : 'left');
+      }
+    });
+  });
+
+  return {w: W, h: Math.round(bottom + 46), ops: ops};
+}
+
 function docRenderCanvas(layout){
   var cv = document.createElement('canvas');
   cv.width = layout.w;
@@ -3676,6 +4100,11 @@ function docRenderCanvas(layout){
 
 function docLoadImages(meta){
   var srcs = [];
+  if (meta.form && meta.form.rows){
+    meta.form.rows.forEach(function(r){
+      (r.cells || []).forEach(function(c){ if (c.img && srcs.indexOf(c.img) < 0) srcs.push(c.img); });
+    });
+  }
   (meta.blocks || []).forEach(function(b){
     if (b && b.t === 'table') (b.rows || []).forEach(function(r){
       (r || []).forEach(function(cell){ if (cell && typeof cell === 'object' && cell.img && srcs.indexOf(cell.img) < 0) srcs.push(cell.img); });
@@ -3699,6 +4128,7 @@ function docLoadImages(meta){
 function docCanvasPure(){
   return buildPdfRequest().then(function(meta){
     return docLoadImages(meta).then(function(imgs){
+      if (meta.form) return docRenderCanvas(docFormLayout(meta.form, imgs));
       return docRenderCanvas(docLayout(meta, imgs));
     });
   });
@@ -3795,96 +4225,40 @@ function shrinkImage(dataUrl, maxW, q){
     img.src = dataUrl;
   });
 }
-function pdfPayload(){
-  var t = todayKey();
-  var v = wxOk() ? judge(S.weather.data) : null;
-  var plist = todayProcesses();
-  var logs = S.logs.filter(function(l){ return l.date === t; });
-  var reps = S.reports.filter(function(r){ return r.date === t; });
-  var blocks = [];
-
-  blocks.push({t: 'kv', rows: [
-    ['현장명', docVal('site') || '-'], ['작업 위치', docVal('place') || '-'],
-    ['관리감독자', docVal('manager') || '-'], ['작성자', docVal('writer') || S.name || '-']
-  ]});
-
-  blocks.push({t: 'h', x: '1. 오늘 날씨 · 작업중지 점검'});
-  if (v){
-    var c = S.weather.data.current || {}, dl = S.weather.data.daily || {};
-    blocks.push({t: 'verdict', level: v.level, x: v.title.replace(/^.. /, ''),
-      sub: '· ' + (S.weather.label || '') + ' · ' + num(c.temperature_2m, 0).toFixed(1) + '℃ · 바람 ' + num(c.wind_speed_10m, 0).toFixed(1) + 'm/s'});
-    blocks.push({t: 'table', head: ['기온', '체감', '풍속', '순간풍속', '강수', '최고/최저'], rows: [[
-      num(c.temperature_2m, 0).toFixed(1) + '℃', num(c.apparent_temperature, 0).toFixed(1) + '℃',
-      num(c.wind_speed_10m, 0).toFixed(1) + 'm/s', num(c.wind_gusts_10m, 0).toFixed(1) + 'm/s',
-      mm(c.precipitation) + 'mm',
-      num((dl.temperature_2m_max || [])[0], 0).toFixed(1) + ' / ' + num((dl.temperature_2m_min || [])[0], 0).toFixed(1) + '℃'
-    ]]});
-    blocks.push({t: 'ul', items: v.reasons.map(function(r){ return r.t.replace(/<[^>]+>/g, ''); })});
-    if (v.tips.length) blocks.push({t: 'note', x: '오늘의 주의사항: ' + v.tips.map(function(x, i){ return (i + 1) + ') ' + x; }).join('  ')});
-  } else {
-    blocks.push({t: 'note', x: '날씨 점검 전 — 앱에서 「내 위치로 오늘 날씨 점검」을 눌러 주세요.'});
-  }
-  if (docVal('weatherNote')) blocks.push({t: 'note', x: '날씨·작업중지 특이사항: ' + docVal('weatherNote')});
-
-  blocks.push({t: 'h', x: '2. 오늘 공정 · 위험성평가'});
-  if (!plist.length) blocks.push({t: 'note', x: '오늘 공정 미선택 — 「2 공정」에서 공정을 골라 주세요.'});
-  plist.forEach(function(k){
-    var a = allCheckItems(k, t), pk = a.pk, st = a.st, rdoc = a.rdoc;
-    var items = a.items;
-    var done = items.filter(function(it){ return st.checked.indexOf(it.id) >= 0; }).length;
-    blocks.push({t: 'p', x: pk.name + ' — 수시 위험성평가 확인 ' + done + '/' + items.length +
-      (rdoc ? ' · 위험성평가표 ' + rdoc.fname + '에서 ' + rdoc.items.length + '건 반영' : '')});
-    blocks.push({t: 'table', head: ['위험요인', '개선대책', '확인'], widths: [40, 44, 16],
-      rows: items.map(function(it){ return [it.h, it.a || '', st.checked.indexOf(it.id) >= 0 ? '확인' : '미확인']; })});
-  });
-  if (docVal('riskNote')) blocks.push({t: 'note', x: '수시 위험성평가 비고: ' + docVal('riskNote')});
-
-  blocks.push({t: 'h', x: '3. 근로자 TBM 확인 (' + logs.length + '건)'});
-  return {blocks: blocks, logs: logs, reps: reps, plist: plist};
-}
-
+/* 공식 양식 payload — 미니앱 서버 PDF(app.py)도 같은 설계도를 그립니다 */
 function buildPdfRequest(){
-  var p = pdfPayload();
-  var logs = p.logs.slice(0, 24);
-  var withImg = logs.slice(0, 12);
-  return Promise.all(withImg.map(function(l){ return shrinkImage(l.sign, 240, 0.5); })).then(function(imgs){
-    var sigMap = {}, budget = 90 * 1024;      // 서명 그림은 모두 합쳐 90KB까지만
-    withImg.forEach(function(l, i){
-      var img = imgs[i];
-      if (!img) return;
-      budget -= Math.round(img.length * 0.75);
-      if (budget >= 0) sigMap[l.id] = img;
-    });
-    var blocks = p.blocks.slice();
-    if (logs.length){
-      blocks.push({t: 'table', head: ['이름', '소속·직종', '시간', '서명'], widths: [20, 28, 14, 38],
-        rows: logs.map(function(l){
-          return [l.name, l.team || '-', hhmm(new Date(l.ts)), sigMap[l.id] ? {img: sigMap[l.id]} : '-'];
-        })});
-      if (p.logs.length > logs.length) blocks.push({t: 'note', x: '외 ' + (p.logs.length - logs.length) + '건 서명 (앱에서 확인)'});
-    } else {
-      blocks.push({t: 'note', x: '아직 서명 이력이 없습니다.'});
-    }
-    if (p.reps.length){
-      blocks.push({t: 'h', x: '4. 아차사고 신고 (' + p.reps.length + '건)'});
-      blocks.push({t: 'ul', items: p.reps.map(function(r){ return r.name + ' · ' + (r.place || '-') + ' — ' + r.what; })});
-    }
-    if (docVal('instruction')){
-      blocks.push({t: 'h', x: '5. 오늘의 주요 안전지시사항'});
-      blocks.push({t: 'p', x: docVal('instruction')});
-    }
-    blocks.push({t: 'foot', x: '※ 이 서류는 앱이 자동으로 작성한 참고 자료입니다. 최종 안전조치는 현장 안전관리자 판단에 따릅니다.\n앱 주소: ' + appUrl()});
-    return {
-      title: '현장 TBM 안전서류',
-      subtitle: fullDateLabel() + ' · 작성 ' + hhmm(new Date()),
-      filename: 'TBM_안전서류_' + todayKey() + '.pdf',
-      dateLabel: todayKey(),
-      appUrl: appUrl(),
-      blocks: blocks
-    };
+  var spec = tbmFormSpec();
+  var srcs = [];
+  spec.rows.forEach(function(r){
+    (r.cells || []).forEach(function(c){ if (c.img && srcs.indexOf(c.img) < 0) srcs.push(c.img); });
   });
+  return Promise.all(srcs.map(function(src){ return shrinkImage(src, 260, 0.5).catch(function(){ return null; }); }))
+    .then(function(smalls){
+      var map = {};
+      srcs.forEach(function(src, i){ map[src] = smalls[i]; });
+      spec.rows.forEach(function(r){
+        (r.cells || []).forEach(function(c){ if (c.img) c.img = map[c.img] || ''; });
+      });
+      /* 서명 그림이 너무 많아 용량이 커지면 이름만 남깁니다 */
+      var budget = 120 * 1024, used = 0;
+      spec.rows.forEach(function(r){
+        (r.cells || []).forEach(function(c){
+          if (!c.img) return;
+          used += Math.round(String(c.img).length * 0.75);
+          if (used > budget) c.img = '';
+        });
+      });
+      return {
+        title: spec.title,
+        subtitle: fullDateLabel() + ' · 작성 ' + hhmm(new Date()) + ' · ' + (docVal('site') || S.siteName || ''),
+        filename: 'TBM_안전서류_' + todayKey() + '.pdf',
+        dateLabel: todayKey(),
+        appUrl: appUrl(),
+        form: spec,
+        blocks: []
+      };
+    });
 }
-
 function downloadBlob(blob, name){
   try {
     var url = URL.createObjectURL(blob);
@@ -3961,10 +4335,10 @@ function summaryText(){
   var t = todayKey();
   var v = wxOk() ? judge(S.weather.data) : null;
   var plist = todayProcesses();
-  var logs = S.logs.filter(function(l){ return l.date === t; });
+  var logs = todayLogsAll();
   var names = {};
   logs.forEach(function(l){ names[l.name] = 1; });
-  var reps = S.reports.filter(function(r){ return r.date === t; });
+  var reps = allReportsMerged().filter(function(r){ return r.date === t; });
   var qc = quizCounts();
   var lines = [];
   lines.push('🦺 오늘의 TBM 안전점검 (' + dayLabel() + ')');
@@ -4116,6 +4490,34 @@ document.addEventListener('click', function(e){
   if (act === 'savedochtml'){ saveDocHtml(); return; }
   if (act === 'docedit'){ toggleDocEdit(); return; }
 
+  /* 현장 실시간 공유 */
+  if (act === 'site-new'){ newSiteSheet(); return; }
+  if (act === 'site-join'){ joinSiteSheet(); return; }
+  if (act === 'site-leave'){ leaveSiteSheet(); return; }
+  if (act === 'site-share'){ shareSiteLink(); return; }
+  if (act === 'site-copy'){
+    copyText(siteLink()).then(function(ok){ if (ok) toast('현장 주소를 복사했습니다', 'ok'); else manualCopySheet(siteLink()); });
+    return;
+  }
+  if (act === 'site-codecopy'){
+    copyText(siteCode()).then(function(ok){ if (ok) toast('현장 코드 ' + siteCode() + ' 복사 완료', 'ok'); else manualCopySheet(siteCode()); });
+    return;
+  }
+  /* 본부 · 알림 */
+  if (act === 'hq'){ openHQ(); return; }
+  if (act === 'hq-login'){ hqLogin('login'); return; }
+  if (act === 'hq-signup'){ hqLogin('signup'); return; }
+  if (act === 'hq-logout'){ hqLogout(); return; }
+  if (act === 'hq-close'){ closeHQ(); return; }
+  if (act === 'hq-days'){ HQ.days = Number(t.getAttribute('data-v')) || 0; renderHQ(); return; }
+  if (act === 'hq-statusf'){ HQ.status = t.getAttribute('data-v') || ''; renderHQ(); return; }
+  if (act === 'hq-site'){ HQ.site = t.getAttribute('data-v') || ''; renderHQ(); return; }
+  if (act === 'hq-status'){ setReportStatus(t.getAttribute('data-id'), t.getAttribute('data-v')); return; }
+  if (act === 'hq-csv'){ hqCsv(); return; }
+  if (act === 'hq-pdf'){ hqPdf(); return; }
+  if (act === 'rp-kakao'){ shareKakao(t.getAttribute('data-id')); return; }
+  if (act === 'alert-close'){ var ab = $('#alertBar'); if (ab) ab.hidden = true; return; }
+
   var sido = t.getAttribute('data-sido');
   if (sido){
     S.sido = sido;
@@ -4209,6 +4611,903 @@ if (DEBUG){
   };
 }
 
+/* ================= Firebase(Firestore) 현장 실시간 공유 =================
+   웹(Vercel)에서는 Firestore REST 를 직접 부릅니다.
+   피클 미니앱 안에서는 페이지가 인터넷에 직접 못 나가므로 백엔드(api/fs)가
+   Firestore 를 대신 읽고 씁니다. 두 경우 모두 같은 구조의 JSON 을 주고받습니다. */
+/* firebaseConfig 는 브라우저에 공개되는 '클라이언트 설정'입니다(비밀번호·서비스 계정 키 아님).
+   실제 접근 통제는 Firestore 보안 규칙과 Firebase Auth(본부 관리자)가 합니다. */
+var FB_PROJECT = 'ai-tbm-safety';
+var FB_KEY = 'AIzaSyDgEQUcYsSd6QzfvGxFt4AiG02adMadrFk';
+var FS_ROOT = 'https://firestore.googleapis.com/v1/projects/' + FB_PROJECT + '/databases/(default)/documents';
+
+var SYNC = {
+  ready: false, err: '', busy: false, base: false, mine: {},
+  logs: [], reports: [], site: null,
+  sigTs: 0, repTs: 0, repSeen: {}, logSeen: {}, pushT: null, vis: false
+};
+
+/* 본부 관리자 로그인(Firebase Auth) — 토큰은 메모리에만 두고 저장하지 않습니다 */
+var AUTH = { token: '', exp: 0, email: '' };
+var HQ_EMAIL = 'yeseungi56@gmail.com';        /* 본부 관리자 계정(공개 정보 · 비밀번호는 코드에 없음) */
+function authReady(){ return !!AUTH.token && Date.now() < AUTH.exp; }
+function authHeaders(){
+  return authReady() ? {'Authorization': 'Bearer ' + AUTH.token} : {};
+}
+/* 이미지 주소는 data:image/... 또는 https:// 만 허용 (javascript: 등 차단) */
+function safeSrc(u){
+  var s = String(u == null ? '' : u).trim();
+  if (/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(s)) return s;
+  if (/^https:\/\/[^\s"'<>]+$/i.test(s)) return s;
+  return '';
+}
+var BAD_KEY = /^(__proto__|prototype|constructor)$/;
+function safeAssign(obj, src){
+  Object.keys(src || {}).forEach(function(k){
+    if (BAD_KEY.test(k)) return;
+    obj[k] = src[k];
+  });
+  return obj;
+}
+
+/* ---- 값 변환 (Firestore REST 타입) ---- */
+function fvEnc(v){
+  if (v === null || v === undefined) return {nullValue: null};
+  if (typeof v === 'number') return (Math.floor(v) === v) ? {integerValue: String(v)} : {doubleValue: v};
+  if (typeof v === 'boolean') return {booleanValue: v};
+  if (typeof v === 'string') return {stringValue: v};
+  if (Array.isArray(v)) return {arrayValue: {values: v.map(fvEnc)}};
+  if (typeof v === 'object'){
+    var f = {};
+    Object.keys(v).forEach(function(k){ if (v[k] !== undefined) f[k] = fvEnc(v[k]); });
+    return {mapValue: {fields: f}};
+  }
+  return {stringValue: String(v)};
+}
+function fvDec(v){
+  if (!v || typeof v !== 'object') return null;
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return v.doubleValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('timestampValue' in v) return v.timestampValue;
+  if ('nullValue' in v) return null;
+  if ('mapValue' in v){
+    var o = {}, f = (v.mapValue && v.mapValue.fields) || {};
+    Object.keys(f).forEach(function(k){ if (!BAD_KEY.test(k)) o[k] = fvDec(f[k]); });
+    return o;
+  }
+  if ('arrayValue' in v){ return ((v.arrayValue && v.arrayValue.values) || []).map(fvDec); }
+  return null;
+}
+function encFields(obj){
+  var out = {};
+  Object.keys(obj || {}).forEach(function(k){ if (obj[k] !== undefined) out[k] = fvEnc(obj[k]); });
+  return out;
+}
+function docObj(doc){
+  if (!doc || !doc.name) return null;
+  var o = {id: doc.name.split('/').pop()}, f = doc.fields || {};
+  Object.keys(f).forEach(function(k){ if (!BAD_KEY.test(k)) o[k] = fvDec(f[k]); });
+  return o;
+}
+
+/* ---- 한 가지 문(웹=직접, 미니앱=백엔드) ---- */
+function fsApi(req){
+  var typed = req.fields ? encFields(req.fields) : null;   /* Firestore 타입으로 한 번만 변환 */
+  if (MINI){
+    var payload = {op: req.op, path: req.path || '', mask: req.mask || null, query: req.query || null, fields: typed,
+                   authToken: authReady() ? AUTH.token : null};
+    return fetch('api/fs', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+    }).then(function(r){
+      return r.json().catch(function(){ return {ok: false, error: 'fs ' + r.status}; });
+    }).then(function(j){
+      if (!j || j.ok === false) throw new Error((j && j.error) || 'fs 오류');
+      return j.data;
+    });
+  }
+  var url, opt;
+  if (req.op === 'get'){
+    url = FS_ROOT + '/' + req.path + '?key=' + FB_KEY;
+    opt = {cache: 'no-store', headers: authHeaders()};
+  } else if (req.op === 'query'){
+    url = FS_ROOT + (req.path ? '/' + req.path : '') + ':runQuery?key=' + FB_KEY;
+    opt = {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({structuredQuery: req.query || {}})};
+    var hq = authHeaders();
+    if (hq.Authorization) opt.headers.Authorization = hq.Authorization;
+  } else if (req.op === 'patch'){
+    var mask = (req.mask || Object.keys(req.fields || {})).map(function(k){ return 'updateMask.fieldPaths=' + encodeURIComponent(k); }).join('&');
+    url = FS_ROOT + '/' + req.path + '?' + mask + '&key=' + FB_KEY;
+    opt = {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({fields: typed})};
+    var hq2 = authHeaders();
+    if (hq2.Authorization) opt.headers.Authorization = hq2.Authorization;
+  } else {
+    return Promise.reject(new Error('알 수 없는 요청'));
+  }
+  return fetch(url, opt).then(function(r){
+    if (req.op === 'get' && r.status === 404) return null;
+    return r.text().then(function(t){
+      var j = null;
+      try { j = t ? JSON.parse(t) : null; } catch(e){}
+      if (!r.ok){
+        var msg = (j && j.error && j.error.message) || ('http ' + r.status);
+        throw new Error(msg);
+      }
+      return j;
+    });
+  });
+}
+function fsGetDoc(path){
+  return fsApi({op: 'get', path: path}).then(function(d){ return docObj(d); });
+}
+function fsColQuery(colPath, field, after, limit, desc){
+  var parts = String(colPath || '').split('/');
+  var colId = parts.pop();
+  var parent = parts.join('/');
+  var q = {
+    from: [{collectionId: colId}],
+    orderBy: [{field: {fieldPath: field}, direction: desc ? 'DESCENDING' : 'ASCENDING'}],
+    limit: limit || 100
+  };
+  if (after) q.where = {fieldFilter: {field: {fieldPath: field}, op: 'GREATER_THAN', value: {integerValue: String(after)}}};
+  return fsApi({op: 'query', path: parent, query: q}).then(function(rows){
+    var out = [];
+    (rows || []).forEach(function(r){
+      var o = docObj(r && r.document);
+      if (o) out.push(o);
+    });
+    return out;
+  });
+}
+
+/* ---- 현장 코드 ---- */
+function siteCode(){ return String(S.siteCode || '').toUpperCase(); }
+function siteLink(){ return appUrl() + '?site=' + encodeURIComponent(siteCode()); }
+function makeSiteCode(){
+  var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = '';
+  for (var i = 0; i < 6; i++) s += A.charAt(Math.floor(Math.random() * A.length));
+  return s;
+}
+function regionText(){
+  var c = cityOf(S.city);
+  if (c) return c.name;
+  if (S.weather && S.weather.label) return S.weather.label;
+  return '지역 미선택 (1 날씨 탭에서 고르면 함께 공유됩니다)';
+}
+function siteFields(){
+  var cur = currentProcess();
+  return {
+    code: siteCode(),
+    name: docVal('site') || S.siteName || '이름 없는 현장',
+    region: S.city || '',
+    regionLabel: (S.weather && S.weather.label) || regionText(),
+    place: docVal('place') || '',
+    manager: docVal('manager') || '',
+    process: cur || '',
+    processName: cur ? packOf(cur).name : '',
+    weather: S.weather || null,
+    date: todayKey(),
+    updatedAt: Date.now(),
+    by: S.name || ''
+  };
+}
+function pushSite(now){
+  if (!siteCode()) return Promise.resolve();
+  clearTimeout(SYNC.pushT);
+  var job = function(){
+    var code = siteCode();
+    if (!code) return Promise.resolve();
+    return fsApi({op: 'patch', path: 'sites/' + code, fields: siteFields()}).then(function(){
+      if (SYNC.err) { SYNC.err = ''; }
+      SYNC.ready = true; paintSync();
+    }).catch(function(e){
+      SYNC.err = String((e && e.message) || e); paintSync();
+    });
+  };
+  if (now) return job();
+  SYNC.pushT = setTimeout(job, 450);
+  return Promise.resolve();
+}
+
+/* ---- 서명 · 아차사고 올리기 ---- */
+function pushSignature(entry){
+  var code = siteCode();
+  if (!code || !entry) return Promise.resolve();
+  function send(small){
+    return fsApi({op: 'patch', path: 'sites/' + code + '/signatures/' + entry.id, fields: {
+      name: String(entry.name || '').slice(0, 60), team: entry.team || '', ts: entry.ts || Date.now(),
+      date: entry.date || todayKey(), sign: small || '', hasPhoto: !!entry.photo,
+      siteName: docVal('site') || S.siteName || ''
+    }}).then(function(){
+      SYNC.err = ''; SYNC.ready = true; paintSync(); syncTickSoon();
+    }).catch(function(e){
+      SYNC.err = String((e && e.message) || e); paintSync();
+    });
+  }
+  if (entry.sign){
+    return shrinkImage(entry.sign, 260, 0.5).then(function(u){ return send(u); }).catch(function(){ return send(''); });
+  }
+  return send('');
+}
+function pushReport(r){
+  var code = siteCode();
+  if (!code || !r) return Promise.resolve();
+  SYNC.mine[r.id] = 1;
+  var base = {
+    siteCode: code, siteName: docVal('site') || S.siteName || '',
+    name: r.name || '', team: r.team || S.team || '', place: r.place || '',
+    what: String(r.what || '').slice(0, 4000), ts: r.ts || Date.now(), date: r.date || todayKey(),
+    status: r.status || '접수', upd: r.ts || Date.now(), by: r.name || ''
+  };
+  return shrinkImage(r.photo, 340, 0.5).catch(function(){ return null; }).then(function(thumb){
+    var full = {};
+    Object.keys(base).forEach(function(k){ full[k] = base[k]; });
+    full.photo = thumb || '';
+    return Promise.all([
+      fsApi({op: 'patch', path: 'sites/' + code + '/reports/' + r.id, fields: base}).catch(function(){}),
+      fsApi({op: 'patch', path: 'nearmiss/' + r.id, fields: full})
+    ]).then(function(){
+      SYNC.err = ''; SYNC.ready = true; paintSync(); syncTickSoon(); renderHQEntry();
+    }).catch(function(e){
+      SYNC.err = String((e && e.message) || e); paintSync();
+    });
+  });
+}
+
+/* ---- 로컬 + 공유 자료 합치기 ---- */
+function mergeById(local, remote){
+  var m = {};
+  (local || []).forEach(function(x){ if (x && x.id) m[x.id] = x; });
+  (remote || []).forEach(function(x){
+    if (!x || !x.id) return;
+    m[x.id] = safeAssign(safeAssign({}, m[x.id] || {}), x);
+  });
+  return Object.keys(m).map(function(k){ return m[k]; }).sort(function(a, b){ return (a.ts || 0) - (b.ts || 0); });
+}
+function allLogsMerged(){ return mergeById(S.logs, SYNC.logs); }
+function todayLogsAll(){
+  var t = todayKey();
+  return allLogsMerged().filter(function(l){ return l.date === t; });
+}
+function allReportsMerged(){ return mergeById(S.reports, SYNC.reports); }
+function statusClass(s){ return s === '완료' ? 's3' : (s === '조치중' ? 's2' : 's1'); }
+function findReport(id){
+  var pool = (S.reports || []).concat(SYNC.reports || [], SYNC.nearmiss || [], HQ.list || []);
+  for (var i = 0; i < pool.length; i++) if (pool[i] && pool[i].id === id) return pool[i];
+  return null;
+}
+
+/* ---- 현장 연결 / 해제 ---- */
+function adoptSite(code, sc){
+  S.siteCode = code; store.set('tbm.site.code', code);
+  if (sc){
+    SYNC.site = sc;
+    if (sc.name){ S.siteName = sc.name; store.set('tbm.site.name', sc.name); S.doc.site = sc.name; }
+    if (sc.place) S.doc.place = sc.place;
+    if (sc.manager) S.doc.manager = sc.manager;
+    store.set('tbm.doc.' + todayKey(), S.doc);
+    if (sc.region && cityOf(sc.region)){ S.city = sc.region; store.set('tbm.city', sc.region); }
+    if (sc.weather && sc.weather.data && sc.weather.date === todayKey()){ S.weather = sc.weather; store.set('tbm.weather', S.weather); }
+    if (sc.process && isProc(sc.process)){ S.process = {date: todayKey(), key: sc.process}; store.set('tbm.process', S.process); }
+    if (sc.updatedAt) S.remoteUpd = sc.updatedAt;
+  }
+  SYNC.sigTs = 0; SYNC.repTs = 0; SYNC.repSeen = {}; SYNC.logSeen = {}; SYNC.base = false;
+  SYNC.logs = []; SYNC.reports = [];
+  renderSiteSync(); paintSync();
+  renderSiteTop(); renderCities(); renderWx(); renderHeader();
+  renderProcGrid(); renderProcTop(); renderChecklist(); renderRisk(); renderQuiz();
+  renderLogs(); renderReports(); renderRank(); renderDoc(); renderHQEntry();
+  syncStart();
+}
+function joinSite(code, quiet){
+  code = String(code || '').trim().toUpperCase();
+  if (!/^[A-Z0-9]{4,10}$/.test(code)){
+    if (!quiet) toast('현장 코드는 영문·숫자 4~10자리예요');
+    return Promise.resolve(false);
+  }
+  return fsGetDoc('sites/' + code).then(function(sc){
+    if (!sc){
+      if (!quiet) toast('이 코드의 현장을 찾지 못했습니다');
+      SYNC.err = '현장 코드 ' + code + ' 를 찾지 못했습니다';
+      paintSync();
+      return false;
+    }
+    adoptSite(code, sc);
+    toast('현장 「' + (sc.name || code) + '」 연결됨', 'ok');
+    return true;
+  }).catch(function(e){
+    SYNC.err = String((e && e.message) || e); paintSync();
+    if (!quiet) toast('현장 정보를 불러오지 못했습니다 (인터넷 확인)');
+    return false;
+  });
+}
+function newSite(name){
+  var code = makeSiteCode();
+  S.doc.site = name; store.set('tbm.doc.' + todayKey(), S.doc);
+  S.siteName = name; store.set('tbm.site.name', name);
+  S.siteCode = code; store.set('tbm.site.code', code);
+  return fsApi({op: 'patch', path: 'sites/' + code, fields: siteFields()}).then(function(){
+    adoptSite(code, siteFields());
+    toast('현장 코드 ' + code + ' 가 만들어졌습니다', 'ok');
+    return true;
+  }).catch(function(e){
+    SYNC.err = String((e && e.message) || e); paintSync();
+    toast('현장을 만들지 못했습니다 (인터넷 확인)');
+    return false;
+  });
+}
+function leaveSite(){
+  S.siteCode = ''; store.set('tbm.site.code', '');
+  SYNC.logs = []; SYNC.reports = []; SYNC.site = null; SYNC.err = ''; SYNC.ready = false; SYNC.base = false;
+  S.remoteUpd = 0;
+  syncStop();
+  renderSiteSync(); paintSync(); renderLogs(); renderReports(); renderRank(); renderDoc(); renderHQEntry();
+  toast('현장 공유에서 나왔습니다 (기록은 서버에 남아 있음)');
+}
+
+/* ---- 실시간(4초) 동기화 ---- */
+var syncTimer = null, syncSoonT = null;
+function syncStart(){
+  syncStop();
+  if (!siteCode()) return;
+  syncTick();
+  syncTimer = setInterval(function(){ if (!document.hidden) syncTick(); }, 4000);
+  if (!SYNC.vis){
+    SYNC.vis = true;
+    document.addEventListener('visibilitychange', function(){
+      if (!document.hidden && siteCode()) syncTick();
+    });
+  }
+}
+function syncStop(){ if (syncTimer){ clearInterval(syncTimer); syncTimer = null; } }
+function syncTickSoon(){
+  clearTimeout(syncSoonT);
+  syncSoonT = setTimeout(function(){ syncTick(); }, 900);
+}
+function syncTick(){
+  var code = siteCode();
+  if (!code || SYNC.busy) return;
+  SYNC.busy = true;
+  var pSite = fsGetDoc('sites/' + code);
+  var pSig = fsColQuery('sites/' + code + '/signatures', 'ts', SYNC.sigTs, 200, false);
+  var pRep = fsColQuery('sites/' + code + '/reports', 'ts', SYNC.repTs, 100, false);
+  Promise.all([pSite, pSig, pRep]).then(function(res){
+    var sc = res[0], sigs = res[1] || [], reps = res[2] || [];
+    SYNC.ready = true; SYNC.err = '';
+    if (sc) applyRemoteSite(sc);
+    if (sigs.length) SYNC.logs = mergeById(SYNC.logs, sigs).slice(-500);
+    sigs.forEach(function(l){ if ((l.ts || 0) > SYNC.sigTs) SYNC.sigTs = l.ts; });
+    var fresh = [];
+    reps.forEach(function(r){
+      var ts = r.ts || 0;
+      if (ts > SYNC.repTs) SYNC.repTs = ts;
+      var known = !!SYNC.repSeen[r.id];
+      SYNC.repSeen[r.id] = 1;
+      if (!known && SYNC.base && !SYNC.mine[r.id]) fresh.push(r);
+    });
+    if (reps.length) SYNC.reports = mergeById(SYNC.reports, reps).slice(-300);
+    SYNC.base = true;
+    renderLogs(); renderRank(); renderReports();
+    paintSync(); renderHQEntry();
+    if (fresh.length) notifyReport(fresh[fresh.length - 1]);
+  }).catch(function(e){
+    SYNC.err = String((e && e.message) || e); paintSync();
+  }).then(function(){ SYNC.busy = false; });
+}
+function applyRemoteSite(sc){
+  if (!sc) return;
+  var upd = sc.updatedAt || 0;
+  if (upd && upd <= (S.remoteUpd || 0)) return;
+  S.remoteUpd = upd;
+  var dirty = false;
+  if (sc.name && sc.name !== docVal('site')){
+    S.doc.site = sc.name; S.siteName = sc.name; store.set('tbm.site.name', sc.name); dirty = true;
+  }
+  if (sc.place && sc.place !== docVal('place')){ S.doc.place = sc.place; dirty = true; }
+  if (sc.manager && sc.manager !== docVal('manager')){ S.doc.manager = sc.manager; dirty = true; }
+  if (dirty) store.set('tbm.doc.' + todayKey(), S.doc);
+  if (sc.region && sc.region !== S.city && cityOf(sc.region)){ S.city = sc.region; store.set('tbm.city', sc.region); dirty = true; }
+  if (sc.weather && sc.weather.data && sc.weather.date === todayKey() &&
+      (!S.weather || !S.weather.date || S.weather.date !== todayKey() || (sc.weather.ts || 0) > (S.weather.ts || 0))){
+    S.weather = sc.weather; store.set('tbm.weather', S.weather); dirty = true;
+  }
+  var proc = sc.process || '';
+  if (proc && isProc(proc) && (!S.process || S.process.key !== proc || S.process.date !== todayKey())){
+    S.process = {date: todayKey(), key: proc}; store.set('tbm.process', S.process); dirty = true;
+    renderProcGrid(); renderProcTop(); renderChecklist(); renderRisk(); renderQuiz();
+  }
+  if (dirty){
+    renderSiteTop(); renderCities(); renderWx(); renderHeader(); renderSchedule();
+    /* 서류를 편집하는 중이면 입력칸을 지우지 않도록 미리보기만 나중에 갱신 */
+    var ae = document.activeElement;
+    if (!(ae && ae.closest && ae.closest('#docEdit, #docPrev'))) renderDoc();
+  }
+}
+
+/* ---- 현장 공유 카드 ---- */
+function syncPillText(){
+  if (SYNC.err) return '⚠️ 연결 오류';
+  if (!SYNC.ready) return '⏳ 연결 중…';
+  return '🟢 실시간 공유 중';
+}
+function paintSync(){
+  var pill = $('#syncPill');
+  if (pill){
+    pill.className = 'wholetag ' + (SYNC.err ? 'off' : (SYNC.ready ? 'on' : 'wait'));
+    pill.textContent = syncPillText();
+  }
+  var cnt = $('#syncCnt');
+  if (cnt) cnt.textContent = '👥 오늘 서명 ' + todayLogsAll().length + '건';
+  var eb = $('#syncErrBox');
+  if (eb) eb.innerHTML = SYNC.err ? '<div class="hint" style="color:var(--red);margin:6px 0 0">⚠️ ' + esc(SYNC.err) + '</div>' : '';
+}
+function renderSiteSync(){
+  var box = $('#siteSyncBody');
+  if (!box) return;
+  if (!siteCode()){
+    box.innerHTML = '<p class="hint" style="margin:0 0 10px">현장 코드를 만들면 <b>같은 코드로 들어온 폰 모두</b>의 오늘 날씨·공정·서명·랭킹이 실시간으로 맞춰지고, 아차사고 신고가 관리자 화면에 바로 뜹니다.</p>' +
+      '<div class="minirow"><button class="btn btn-primary btn-sm" data-act="site-new">🏗️ 새 현장 만들기</button>' +
+      '<button class="btn btn-line btn-sm" data-act="site-join">🔢 현장 코드로 입장</button></div>' +
+      '<div id="syncErrBox"></div>';
+    paintSync();
+    return;
+  }
+  var nmName = (SYNC.site && SYNC.site.name) || docVal('site') || S.siteName || '(이름 없음)';
+  box.innerHTML =
+    '<div class="syncrow"><span class="wholetag ' + (SYNC.err ? 'off' : (SYNC.ready ? 'on' : 'wait')) + '" id="syncPill">' + syncPillText() + '</span>' +
+      '<span class="wholetag" id="syncCnt">👥 오늘 서명 ' + todayLogsAll().length + '건</span></div>' +
+    '<div class="codebox"><div style="flex:1;min-width:0"><div class="cb-l">현장 코드 (근로자에게 이 6자리)</div>' +
+      '<div class="cb-v">' + esc(siteCode()) + '</div>' +
+      '<div class="cb-l" style="margin-top:3px;color:var(--fg);font-size:13px">' + esc(nmName) + '</div></div>' +
+      '<button class="btn btn-sm" data-act="site-share" style="width:auto;margin:0;flex:0 0 auto;min-height:52px">📤 링크 보내기</button></div>' +
+    '<div class="minirow"><button class="btn btn-line btn-sm" data-act="site-copy">🔗 주소 복사</button>' +
+      '<button class="btn btn-line btn-sm" data-act="site-codecopy">🔢 코드 복사</button>' +
+      '<button class="btn btn-line btn-sm" data-act="site-leave">🚪 나가기</button></div>' +
+    '<div id="syncErrBox">' + (SYNC.err ? '<div class="hint" style="color:var(--red);margin:6px 0 0">⚠️ ' + esc(SYNC.err) + '</div>' : '') + '</div>';
+}
+
+/* ---- 현장 만들기 / 입장 화면 ---- */
+function newSiteSheet(){
+  var w = openSheet('새 현장 만들기', '' +
+    '<p class="hint" style="margin:0 0 8px">현장 이름을 적으면 <b>현장 코드</b>가 만들어집니다. 근로자는 그 코드(또는 링크)로 들어옵니다.</p>' +
+    '<label class="fl" for="nsName">현장명</label>' +
+    '<input class="inp" id="nsName" placeholder="예: 신안 ○○항 정비공사" value="' + esc(docVal('site')) + '">' +
+    '<label class="fl">지역</label>' +
+    '<div class="hint" style="margin:0 0 4px">' + esc(regionText()) + '</div>' +
+    '<button class="btn btn-primary btn-xl" id="nsGo" style="margin-top:14px">🏗️ 이 현장 만들기</button>');
+  var go = $('#nsGo', w);
+  if (go) go.addEventListener('click', function(){
+    var name = $('#nsName', w).value.trim();
+    if (!name){ toast('현장명을 적어 주세요'); return; }
+    closeSheet();
+    newSite(name);
+  });
+}
+function joinSiteSheet(){
+  var w = openSheet('현장 코드로 입장', '' +
+    '<p class="hint" style="margin:0 0 8px">현장 관리자에게 받은 <b>6자리 코드</b>를 넣으면 같은 현장으로 연결됩니다.</p>' +
+    '<label class="fl" for="jsCode">현장 코드</label>' +
+    '<input class="inp" id="jsCode" autocapitalize="characters" autocomplete="off" placeholder="예: K7QM2P" style="letter-spacing:.18em;font-size:26px;font-weight:900;text-transform:uppercase">' +
+    '<button class="btn btn-primary btn-xl" id="jsGo" style="margin-top:14px">🔗 이 현장으로 입장</button>');
+  var inp = $('#jsCode', w);
+  if (inp) inp.focus();
+  function go(){
+    var code = $('#jsCode', w).value.trim().toUpperCase();
+    if (!code){ toast('현장 코드를 넣어 주세요'); return; }
+    closeSheet();
+    joinSite(code);
+  }
+  var b = $('#jsGo', w);
+  if (b) b.addEventListener('click', go);
+  if (inp) inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') go(); });
+}
+function leaveSiteSheet(){
+  var w = openSheet('현장 연결 끊기', '<p style="font-size:17px;font-weight:800;margin:0 0 14px">이 폰을 현장 공유에서 뺍니다.<br>서버에 올라간 서명·신고 기록은 그대로 남습니다.</p>' +
+    '<button class="btn btn-dark" id="lvYes">연결 끊기</button><button class="btn btn-sm btn-line" id="lvNo">그대로 두기</button>');
+  var no = $('#lvNo', w); if (no) no.addEventListener('click', closeSheet);
+  var yes = $('#lvYes', w); if (yes) yes.addEventListener('click', function(){ closeSheet(); leaveSite(); });
+}
+function shareSiteLink(){
+  var url = siteLink();
+  var txt = '[' + (docVal('site') || 'TBM') + '] 현장 TBM 안전점검\n' + url + '\n현장 코드: ' + siteCode();
+  var canShare = false;
+  try { canShare = !!(navigator.share); } catch(e){}
+  if (canShare){
+    navigator.share({title: '현장 TBM 안전점검', text: txt, url: url}).catch(function(){});
+    return;
+  }
+  copyText(url).then(function(ok){
+    if (ok) toast('현장 링크를 복사했습니다. 카톡에 붙여넣기 하세요', 'ok');
+    else manualCopySheet(url);
+  });
+}
+
+/* ---- 알림(배지·배너) ---- */
+var NOTI = { list: [], unread: 0 };
+var alertTimer = null;
+function notifyReport(r){
+  if (!r) return;
+  NOTI.list = [r].concat(NOTI.list.filter(function(x){ return x.id !== r.id; })).slice(0, 30);
+  NOTI.unread++;
+  paintBell();
+  showAlert(r);
+  try { if (navigator.vibrate) navigator.vibrate([70, 60, 120]); } catch(e){}
+  if (HQ.open) renderHQ();
+}
+function paintBell(){
+  var b = $('#bellBadge'), tb = $('#tab4Badge'), bell = $('#bellBtn');
+  var txt = NOTI.unread > 9 ? '9+' : String(NOTI.unread);
+  if (b){ b.hidden = !NOTI.unread; b.textContent = txt; }
+  if (tb){ tb.hidden = !NOTI.unread; tb.textContent = txt; }
+  if (bell && NOTI.unread){
+    bell.classList.remove('ping');
+    void bell.offsetWidth;
+    bell.classList.add('ping');
+  }
+}
+function showAlert(r){
+  var el = $('#alertBar');
+  if (!el) return;
+  el.hidden = false;
+  el.innerHTML = '<div class="ab-ico">🚨</div>' +
+    '<div class="ab-main"><div class="ab-t">아차사고 신고 — ' + esc(r.siteName || docVal('site') || '내 현장') + '</div>' +
+    '<div class="ab-s">' + esc(r.name || '-') + (r.place ? ' · ' + esc(r.place) : '') + ' — ' + esc(r.what || '') + '</div></div>' +
+    '<button class="ab-k" data-act="rp-kakao" data-id="' + esc(r.id) + '">💬 카톡</button>' +
+    '<button class="ab-x" data-act="alert-close" aria-label="닫기">✕</button>';
+  clearTimeout(alertTimer);
+  alertTimer = setTimeout(function(){ el.hidden = true; }, 15000);
+}
+function fmtDT(d){
+  d = d instanceof Date ? d : new Date(d || Date.now());
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function reportShareText(r){
+  var d = new Date(r.ts || Date.now());
+  return '[긴급 아차사고 신고]\n' +
+    '현장: ' + (r.siteName || docVal('site') || '-') +
+    '\n신고자: ' + (r.name || '-') +
+    (r.place ? '\n위치: ' + r.place : '') +
+    '\n내용: ' + (r.what || '') +
+    '\n시각: ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) +
+    '\n조치상태: ' + (r.status || '접수') +
+    (r.siteCode ? '\n현장코드: ' + r.siteCode : '');
+}
+function shareKakao(id){
+  var r = findReport(id) || {what: '', name: '', ts: Date.now()};
+  var txt = reportShareText(r);
+  try {
+    if (navigator.share){ navigator.share({text: txt}).catch(function(){}); return; }
+  } catch(e){}
+  copyText(txt).then(function(ok){
+    if (ok) toast('복사 완료! 카톡에 붙여넣기 하세요', 'ok');
+    else manualCopySheet(txt);
+  });
+}
+function reportDoneSheet(r){
+  var txt = reportShareText(r);
+  var w = openSheet('신고 접수 완료', '' +
+    '<p style="font-size:17px;font-weight:900;margin:0 0 8px">현장 관리자 화면에 <b>바로 알림</b>이 갑니다.</p>' +
+    (siteCode() ? '<p class="hint" style="margin:0 0 10px">현장 코드 ' + esc(siteCode()) + ' 로 연결된 관리자 폰에 실시간으로 표시됩니다.</p>' :
+      '<p class="hint" style="margin:0 0 10px;color:var(--amber)">아직 현장 코드가 없어 이 폰에만 저장했습니다. 「1 날씨」 맨 위에서 현장을 연결하면 관리자에게 바로 전달됩니다.</p>') +
+    '<pre class="sum" style="font-size:14px">' + esc(txt) + '</pre>' +
+    '<button class="btn btn-kakao btn-xl" data-act="rp-kakao" data-id="' + esc(r.id) + '">💬 카톡으로 관리자에게 바로 전달</button>' +
+    '<button class="btn btn-sm btn-line" data-act="closesheet" style="margin-top:8px">닫기</button>');
+  return w;
+}
+
+/* ---- 본부: 전 현장 아차사고 취합 ---- */
+var HQ = { open: false, site: '', status: '', days: 7, list: [], err: '', upd: 0, timer: null, busy: false, base: false, seen: {} };
+/* ---- 본부 관리자 로그인 (Firebase Auth Email/Password) ---- */
+function authApi(kind, email, pw){
+  var path = kind === 'signup' ? 'accounts:signUp' : 'accounts:signInWithPassword';
+  var body = {email: email, password: pw, returnSecureToken: true};
+  if (MINI){
+    return fetch('api/auth', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({kind: kind, email: email, password: pw})}).then(function(r){ return r.json(); })
+      .then(function(j){
+        if (!j || j.ok === false) throw new Error((j && j.error) || '로그인 실패');
+        return j.data;
+      });
+  }
+  return fetch('https://identitytoolkit.googleapis.com/v1/' + path + '?key=' + FB_KEY, {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+  }).then(function(r){
+    return r.text().then(function(t){
+      var j = null;
+      try { j = t ? JSON.parse(t) : null; } catch(e){}
+      if (!r.ok){
+        var code = (j && j.error && j.error.message) || ('http ' + r.status);
+        var msg = {
+          'EMAIL_NOT_FOUND': '등록된 계정이 없습니다. 처음이면 「계정 만들기」를 눌러 주세요.',
+          'INVALID_PASSWORD': '비밀번호가 맞지 않습니다.',
+          'INVALID_LOGIN_CREDENTIALS': '이메일 또는 비밀번호가 맞지 않습니다.',
+          'USER_DISABLED': '사용 중지된 계정입니다.',
+          'EMAIL_EXISTS': '이미 계정이 있습니다. 로그인해 주세요.',
+          'WEAK_PASSWORD : Password should be at least 6 characters': '비밀번호는 6자 이상으로 해 주세요.',
+          'OPERATION_NOT_ALLOWED': '이 프로젝트에서 이메일 로그인이 꺼져 있습니다.'
+        }[code];
+        throw new Error(msg || ('로그인 실패 (' + code + ')'));
+      }
+      return j;
+    });
+  });
+}
+function authApply(j){
+  if (!j || !j.idToken) throw new Error('로그인 응답이 이상합니다');
+  AUTH.token = j.idToken;
+  AUTH.email = j.email || '';
+  AUTH.exp = Date.now() + Math.max(300, Number(j.expiresIn || 3600) - 60) * 1000;
+  return true;
+}
+function hqLogin(mode){
+  var e = $('#hqEmail'), p = $('#hqPw');
+  var email = (e && e.value || '').trim().toLowerCase();
+  var pw = (p && p.value) || '';
+  if (!email) { toast('이메일을 넣어 주세요'); return; }
+  if (pw.length < 6) { toast('비밀번호는 6자 이상입니다'); return; }
+  var btn = $('[data-act="' + (mode === 'signup' ? 'hq-signup' : 'hq-login') + '"]');
+  if (btn){ btn.disabled = true; btn.textContent = '⏳ 확인 중...'; }
+  authApi(mode, email, pw).then(function(j){
+    authApply(j);
+    toast(mode === 'signup' ? '관리자 계정을 만들었습니다' : '본부 관리자로 로그인했습니다', 'ok');
+    HQ.err = ''; HQ.base = false; HQ.upd = 0; HQ.list = []; HQ.seen = {};
+    renderHQ(); hqLoad(true);
+    if (HQ.timer) clearInterval(HQ.timer);
+    HQ.timer = setInterval(function(){ if (HQ.open && !document.hidden) hqLoad(false); }, 4000);
+  }).catch(function(err){
+    HQ.err = String((err && err.message) || err);
+    renderHQ();
+  });
+}
+function hqLogout(){
+  AUTH.token = ''; AUTH.exp = 0; AUTH.email = '';
+  HQ.list = []; HQ.upd = 0; HQ.base = false; HQ.seen = {};
+  if (HQ.timer){ clearInterval(HQ.timer); HQ.timer = null; }
+  renderHQ();
+}
+
+function renderHQEntry(){
+  var el = $('#hqEntryStat');
+  if (!el) return;
+  var all = (HQ.list || []).length;
+  var n = allReportsMerged().length;
+  el.textContent = all ? '지금 ' + all + '건 취합 중 · 이 폰 신고 ' + n + '건' : '본부 화면을 열면 전 현장 신고가 모입니다.';
+}
+function openHQ(){
+  HQ.open = true;
+  var el = $('#hqScreen');
+  if (!el) return;
+  el.classList.add('on'); el.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  NOTI.unread = 0; paintBell();
+  var bar = $('#alertBar'); if (bar) bar.hidden = true;
+  el.scrollTop = 0;
+  renderHQ();
+  if (!authReady()){
+    if (HQ.timer){ clearInterval(HQ.timer); HQ.timer = null; }
+    return;
+  }
+  hqLoad(true);
+  if (HQ.timer) clearInterval(HQ.timer);
+  HQ.timer = setInterval(function(){ if (HQ.open && !document.hidden) hqLoad(false); }, 4000);
+}
+function closeHQ(){
+  HQ.open = false;
+  var el = $('#hqScreen');
+  if (el){ el.classList.remove('on'); el.setAttribute('aria-hidden', 'true'); }
+  document.body.style.overflow = '';
+  if (HQ.timer){ clearInterval(HQ.timer); HQ.timer = null; }
+}
+function hqMerge(rows, full){
+  var m = {};
+  (HQ.list || []).forEach(function(r){ if (r && r.id) m[r.id] = r; });
+  (rows || []).forEach(function(r){
+    if (!r || !r.id) return;
+    m[r.id] = Object.assign({}, m[r.id] || {}, r);
+    var u = r.upd || r.ts || 0;
+    if (u > HQ.upd) HQ.upd = u;
+  });
+  HQ.list = Object.keys(m).map(function(k){ return m[k]; }).sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
+  if (HQ.list.length > 800) HQ.list = HQ.list.slice(0, 800);
+}
+function hqLoad(full){
+  if (HQ.busy || !authReady()) return;
+  HQ.busy = true;
+  fsColQuery('nearmiss', 'upd', full ? 0 : HQ.upd, full ? 400 : 200, !!full).then(function(rows){
+    var fresh = [];
+    (rows || []).forEach(function(r){
+      var known = !!HQ.seen[r.id];
+      HQ.seen[r.id] = 1;
+      if (!known && HQ.base && !SYNC.mine[r.id]) fresh.push(r);
+    });
+    hqMerge(rows, full);
+    HQ.base = true; HQ.err = '';
+    renderHQ(); renderHQEntry();
+    if (fresh.length) notifyReport(fresh[0]);
+  }).catch(function(e){
+    var m = String((e && e.message) || e);
+    HQ.err = m;
+    if (/\b(401|403)\b|PERMISSION_DENIED|UNAUTHENTICATED|Missing or insufficient/i.test(m)){
+      AUTH.token = ''; AUTH.exp = 0;
+      HQ.err = '본부 관리자 로그인이 필요합니다 (다시 로그인해 주세요)';
+      if (HQ.timer){ clearInterval(HQ.timer); HQ.timer = null; }
+    }
+    renderHQ();
+  }).then(function(){ HQ.busy = false; });
+}
+function hqSites(){
+  var m = {};
+  (HQ.list || []).forEach(function(r){ if (r.siteCode) m[r.siteCode] = r.siteName || r.siteCode; });
+  return Object.keys(m).map(function(k){ return {code: k, name: m[k]}; })
+    .sort(function(a, b){ return String(a.name).localeCompare(String(b.name), 'ko'); });
+}
+function hqFiltered(){
+  var from = HQ.days > 0 ? Date.now() - HQ.days * 86400000 : 0;
+  return (HQ.list || []).filter(function(r){
+    if (from && (r.ts || 0) < from) return false;
+    if (HQ.status && (r.status || '접수') !== HQ.status) return false;
+    if (HQ.site && r.siteCode !== HQ.site) return false;
+    return true;
+  });
+}
+function hqCard(r){
+  var d = new Date(r.ts || Date.now());
+  var stt = r.status || '접수';
+  var isNew = (NOTI.list || []).some(function(x){ return x.id === r.id; });
+  var next = stt === '접수' ? '조치중' : (stt === '조치중' ? '완료' : '');
+  return '<div class="hq-card' + (isNew && stt === '접수' ? ' fresh' : '') + '">' +
+    '<div class="hq-h"><div class="hq-what">' + esc(r.what || '') + '</div>' +
+      '<span class="st ' + statusClass(stt) + '">' + esc(stt) + '</span></div>' +
+    '<div class="hq-meta"><span>🏗 ' + esc(r.siteName || r.siteCode || '-') + '</span>' +
+      '<span>👤 ' + esc(r.name || '-') + '</span>' +
+      (r.place ? '<span>📍 ' + esc(r.place) + '</span>' : '') +
+      '<span>🕒 ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</span></div>' +
+    (r.photo ? '<img class="hq-thumb" src="' + esc(r.photo) + '" alt="신고 사진">' : '') +
+    '<div class="hq-act">' +
+      (next ? '<button data-act="hq-status" data-id="' + esc(r.id) + '" data-v="' + next + '">✅ ' + next + '으로 변경</button>' : '') +
+      '<button class="kk" data-act="rp-kakao" data-id="' + esc(r.id) + '">💬 카톡 전달</button></div></div>';
+}
+function renderHQ(){
+  var el = $('#hqScreen');
+  if (!el) return;
+  if (!authReady()){
+    el.innerHTML = '<div class="hq-top"><h2>📋 전 현장 아차사고 (본부)</h2>' +
+      '<button class="sheet-x" data-act="hq-close" aria-label="닫기">✕</button></div>' +
+      '<div class="hq-body"><div class="card">' +
+      '<div class="card-h">🔐 본부 관리자 로그인</div>' +
+      '<p class="hint" style="margin:0 0 10px">전 현장 아차사고 취합은 <b>본부 관리자만</b> 볼 수 있습니다. (일반 현장 근로자·관리자는 자기 현장 화면만 씁니다.)</p>' +
+      '<label class="fl" for="hqEmail">이메일</label>' +
+      '<input class="inp" id="hqEmail" type="email" autocomplete="username" value="' + esc(HQ_EMAIL) + '">' +
+      '<label class="fl" for="hqPw">비밀번호</label>' +
+      '<input class="inp" id="hqPw" type="password" autocomplete="current-password" placeholder="6자 이상">' +
+      (HQ.err ? '<div class="hint" style="color:var(--red);margin-top:8px">⚠️ ' + esc(HQ.err) + '</div>' : '') +
+      '<button class="btn btn-primary" data-act="hq-login" style="margin-top:12px">🔑 로그인</button>' +
+      '<button class="btn btn-sm btn-line" data-act="hq-signup" style="margin-top:8px">처음이면 관리자 계정 만들기</button>' +
+      '<p class="hint">비밀번호는 앱에 저장하지 않고, 로그인 상태는 이 화면을 닫으면 사라집니다. 계정은 Firebase Authentication에 만들어집니다.</p>' +
+      '</div></div>';
+    return;
+  }
+  var f = hqFiltered();
+  var cnt = {접수: 0, '조치중': 0, '완료': 0};
+  f.forEach(function(r){ var s = r.status || '접수'; if (!cnt[s]) cnt[s] = 0; cnt[s]++; });
+  var sites = hqSites();
+  var h = '<div class="hq-top"><h2>📋 전 현장 아차사고</h2>' +
+    '<button class="fchip" data-act="hq-logout" style="font-size:12px;padding:6px 9px">로그아웃</button>' +
+    '<button class="sheet-x" data-act="hq-close" aria-label="닫기">✕</button></div><div class="hq-body">' +
+    (AUTH.email ? '<div class="hint" style="margin:0 0 6px">🔐 ' + esc(AUTH.email) + ' (본부 관리자)</div>' : '');
+  h += '<div class="hq-stat"><div><b>' + f.length + '</b><span>전체</span></div>' +
+    '<div><b style="color:var(--red)">' + (cnt['접수'] || 0) + '</b><span>접수</span></div>' +
+    '<div><b style="color:var(--amber)">' + (cnt['조치중'] || 0) + '</b><span>조치중</span></div>' +
+    '<div><b style="color:var(--green)">' + (cnt['완료'] || 0) + '</b><span>완료</span></div></div>';
+  h += '<div class="frow">' + [[1, '오늘'], [7, '7일'], [30, '30일'], [0, '전체']].map(function(d){
+    return '<button class="fchip' + (HQ.days === d[0] ? ' on' : '') + '" data-act="hq-days" data-v="' + d[0] + '">' + d[1] + '</button>';
+  }).join('') + '</div>';
+  h += '<div class="frow">' + [['', '상태 전체'], ['접수', '접수'], ['조치중', '조치중'], ['완료', '완료']].map(function(d){
+    return '<button class="fchip' + (HQ.status === d[0] ? ' on' : '') + '" data-act="hq-statusf" data-v="' + d[0] + '">' + d[1] + '</button>';
+  }).join('') + '</div>';
+  if (sites.length){
+    h += '<div class="frow"><button class="fchip' + (!HQ.site ? ' on' : '') + '" data-act="hq-site" data-v="">전체 현장</button>' +
+      sites.map(function(s){
+        return '<button class="fchip' + (HQ.site === s.code ? ' on' : '') + '" data-act="hq-site" data-v="' + esc(s.code) + '">' + esc(s.name) + '</button>';
+      }).join('') + '</div>';
+  }
+  h += '<div class="minirow" style="margin:9px 0 2px">' +
+    '<button class="btn btn-line btn-sm" data-act="hq-csv">📥 CSV 다운로드 (엑셀)</button>' +
+    '<button class="btn btn-line btn-sm" data-act="hq-pdf">📄 PDF 다운로드</button></div>';
+  if (HQ.err) h += '<div class="hint" style="color:var(--red)">⚠️ ' + esc(HQ.err) + '</div>';
+  if (!f.length){
+    h += '<div class="card"><div class="empty">조건에 맞는 아차사고가 없습니다.' +
+      ((HQ.list || []).length ? '' : '<br>근로자가 신고하면 여기에 바로 쌓입니다.') + '</div></div>';
+  }
+  f.slice(0, 200).forEach(function(r){ h += hqCard(r); });
+  if (f.length > 200) h += '<div class="hint">위 200건만 표시했습니다. 전체는 CSV로 받아 주세요.</div>';
+  h += '<div class="hint" style="text-align:center;margin-top:14px">4초마다 자동 새로고침 · 전 현장 통합 저장(Firebase)</div>';
+  h += '</div>';
+  el.innerHTML = h;
+}
+/* 같은 신고가 여러 목록(내 폰·현장·본부)에 들어 있어 모두 같이 바꿉니다 */
+function updateReportLocal(id, fields){
+  [S.reports, SYNC.reports, SYNC.nearmiss, HQ.list].forEach(function(pool){
+    (pool || []).forEach(function(x){ if (x && x.id === id) Object.assign(x, fields); });
+  });
+}
+function setReportStatus(id, st){
+  var r = findReport(id);
+  if (!r || !st) return;
+  var before = r.status || '접수';
+  var upd = Date.now();
+  updateReportLocal(id, {status: st, upd: upd});
+  HQ.upd = Math.max(HQ.upd, upd);
+  renderHQ(); renderReports(); renderDoc();
+  var jobs = [fsApi({op: 'patch', path: 'nearmiss/' + id, fields: {status: st, upd: upd}})];
+  if (r.siteCode) jobs.push(fsApi({op: 'patch', path: 'sites/' + encodeURIComponent(r.siteCode) + '/reports/' + encodeURIComponent(id), fields: {status: st, upd: upd}}));
+  Promise.all(jobs).then(function(){
+    toast('조치 상태를 「' + st + '」(으)로 바꿨습니다', 'ok');
+    renderHQ(); renderReports(); renderDoc();
+  }).catch(function(e){
+    updateReportLocal(id, {status: before, upd: r.upd});
+    toast('상태를 바꾸지 못했습니다 (인터넷 확인)');
+    HQ.err = String((e && e.message) || e); renderHQ();
+  });
+}
+function csvCell(v){
+  var s = (v === null || v === undefined) ? '' : String(v);
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function hqRangeText(){
+  return HQ.days === 1 ? '오늘' : (HQ.days ? '최근 ' + HQ.days + '일' : '전체 기간');
+}
+function hqSiteLabel(){
+  if (!HQ.site) return '전 현장';
+  var s = hqSites().filter(function(x){ return x.code === HQ.site; })[0];
+  return s ? s.name : HQ.site;
+}
+function hqCsv(){
+  var f = hqFiltered();
+  if (!f.length){ toast('내보낼 아차사고가 없습니다'); return; }
+  var head = ['신고일시', '현장명', '현장코드', '신고자', '소속', '위치', '내용', '조치상태', '최종변경'];
+  var lines = [head.map(csvCell).join(',')];
+  f.forEach(function(r){
+    lines.push([fmtDT(r.ts), r.siteName || '', r.siteCode || '', r.name || '', r.team || '',
+      r.place || '', r.what || '', r.status || '접수', fmtDT(r.upd || r.ts)].map(csvCell).join(','));
+  });
+  var csv = '\ufeff' + lines.join('\r\n');
+  var blob = new Blob([csv], {type: 'text/csv;charset=utf-8'});
+  deliverFile(blob, '아차사고_취합_' + todayKey() + '.csv', 'text/csv', {title: 'CSV 저장 (엑셀)'});
+}
+function hqPdf(){
+  var f = hqFiltered();
+  if (!f.length){ toast('내보낼 아차사고가 없습니다'); return; }
+  var restore = btnBusy('[data-act="hq-pdf"]', '⏳ PDF 만드는 중...');
+  var rows = f.map(function(r){
+    var d = new Date(r.ts || Date.now());
+    return [(d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()),
+      r.siteName || r.siteCode || '-', r.name || '-', r.place || '-', r.what || '', r.status || '접수'];
+  });
+  var meta = {
+    title: '전 현장 아차사고 취합',
+    subtitle: fullDateLabel() + ' · ' + hqRangeText() + ' · ' + hqSiteLabel() + (HQ.status ? ' · ' + HQ.status : '') + ' · ' + f.length + '건',
+    blocks: [
+      {t: 'kv', rows: [['기간', hqRangeText()], ['현장', hqSiteLabel()], ['조치상태', HQ.status || '전체'], ['건수', f.length + '건']]},
+      {t: 'h', x: '아차사고 신고 목록'},
+      {t: 'table', head: ['일시', '현장명', '신고자', '위치', '내용', '상태'], widths: [14, 20, 12, 14, 30, 10], rows: rows},
+      {t: 'foot', x: '※ 전 현장 통합 아차사고 취합본입니다. 조치상태는 관리자 화면에서 바뀝니다.\n앱 주소: ' + appUrl()}
+    ]
+  };
+  return docLoadImages(meta).then(function(imgs){ return docRenderCanvas(docLayout(meta, imgs)); })
+    .then(pdfFromCanvas)
+    .then(function(blob){
+      if (!blob || blob.size < 600) throw new Error('empty');
+      deliverFile(blob, '아차사고_취합_' + todayKey() + '.pdf', 'application/pdf', {title: 'PDF 저장'});
+    })
+    .catch(function(e){
+      if (DEBUG) console.log(e);
+      toast('PDF를 만들지 못했습니다. CSV로 받아 주세요', 'warn');
+    })
+    .then(restore);
+}
+
 /* ================= boot ================= */
 function renderHeader(){
   var d = new Date();
@@ -4287,6 +5586,15 @@ function boot(){
   document.addEventListener('visibilitychange', function(){
     if (!document.hidden && S.weather && S.weather.date !== todayKey()) renderHeader();
   });
+
+  /* 현장 실시간 공유 · 본부 알림 시동 */
+  renderSiteSync();
+  renderHQEntry();
+  paintBell();
+  var qSite = '';
+  try { qSite = (new URLSearchParams(location.search).get('site') || '').trim().toUpperCase(); } catch(e){}
+  if (qSite) joinSite(qSite, true);
+  else if (siteCode()) syncStart();
 }
 boot();
 })();
