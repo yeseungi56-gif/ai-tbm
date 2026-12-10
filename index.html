@@ -844,7 +844,53 @@ function wxQuery(lat, lon){
   return 'latitude=' + lat + '&longitude=' + lon +
     '&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,snowfall,weather_code,wind_speed_10m,wind_gusts_10m' +
     '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max' +
+    '&hourly=precipitation_probability,precipitation' +
     '&timezone=Asia%2FSeoul&forecast_days=2&wind_speed_unit=ms';
+}
+/* 서울 기준 지금 시각(YYYY-MM-DD, HH). current.time 이 없을 때만 씁니다. */
+function seoulHourKey(){
+  try {
+    var p = new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', hour12:false}).formatToParts(new Date());
+    var o = {};
+    p.forEach(function(x){ o[x.type] = x.value; });
+    return {day: o.year + '-' + o.month + '-' + o.day, hh: (o.hour === '24' ? '00' : o.hour)};
+  } catch(e){ return null; }
+}
+/* 지금 시간대와 오늘 남은 시간(현재 시각~23시)의 강수확률·강수량.
+   이미 지나간 새벽·오전 비 때문에 하루 전체 값(daily)으로 판정하던 것을 바로잡습니다. */
+function wxHour(d){
+  var h = (d && d.hourly) || {};
+  var times = h.time || [];
+  if (!times.length) return null;
+  var curT = String(((d && d.current) || {}).time || '');
+  var day = curT.slice(0, 10), hh = curT.slice(11, 13);
+  if (!day || !hh){
+    var sk = seoulHourKey();
+    if (!sk) return null;
+    day = sk.day; hh = sk.hh;
+  }
+  var idx = times.indexOf(day + 'T' + hh + ':00');
+  if (idx < 0){
+    for (var i = 0; i < times.length; i++){
+      if (times[i].slice(0, 13) === day + 'T' + hh){ idx = i; break; }
+    }
+  }
+  if (idx < 0) return null;
+  var probs = h.precipitation_probability || [], precs = h.precipitation || [];
+  var curProb = num(probs[idx], null);
+  var maxProb = curProb, restSum = 0, pastSum = 0, restEnd = idx;
+  for (var j = 0; j < times.length; j++){
+    if (times[j].slice(0, 10) !== day) continue;
+    if (j < idx){
+      pastSum += num(precs[j], 0);
+    } else {
+      restSum += num(precs[j], 0);
+      restEnd = j;
+      if (probs[j] != null && (maxProb === null || probs[j] > maxProb)) maxProb = num(probs[j], maxProb);
+    }
+  }
+  return {day: day, hour: hh, idx: idx, curProb: curProb, maxProb: maxProb,
+          restSum: restSum, pastSum: pastSum, restEnd: (times[restEnd] || '').slice(11, 16)};
 }
 function fetchWeather(lat, lon){
   var qs = wxQuery(lat, lon);
@@ -947,6 +993,9 @@ function judge(d){
   var rain = num(c.precipitation, 0), snow = num(c.snowfall, 0);
   var dsum = num((dl.precipitation_sum||[])[0], rain);
   var dmaxW = num((dl.wind_speed_10m_max||[])[0], ws);
+  var hr = wxHour(d);
+  /* 오늘 지난 시간까지의 강수 합계(시간별 값이 없으면 하루 합계로 대신) */
+  var dAcc = hr ? hr.pastSum : dsum;
   var reasons = [], tips = [], level = 'green';
 
   function up(lv){ if (lv === 'red' || (lv === 'amber' && level === 'green')) level = lv; }
@@ -988,7 +1037,11 @@ function judge(d){
     if (dsum >= 1) parts.push('오늘 합계 ' + mm(dsum) + 'mm');
     reasons.push({lv:(wetLv === 'red' ? 'r' : 'a'), t:(snowWet ? '강설' : '우천') + ' — ' + parts.join(' · ') + ': 감전·추락·사면 붕괴 주의'});
     tips.push('분전함·전원 물기 확인과 누전차단기 점검, 굴착 사면 배수·균열 확인');
-  } else if (dsum >= 1){
+  } else if (hr && hr.restSum >= 0.1){
+    reasons.push({lv:'g', t:'앞으로 강수 예보 ' + mm(hr.restSum) + 'mm — 작업 시간대 날씨 확인'});
+  } else if (hr && dAcc >= 5){
+    reasons.push({lv:'g', t:'남은 시간 비 예보 없음 (오늘 누적 ' + mm(dAcc) + 'mm)'});
+  } else if (!hr && dsum >= 1){
     reasons.push({lv:'g', t:'오늘 강수 예보 ' + mm(dsum) + 'mm — 작업 시간대 날씨 확인'});
   }
 
@@ -1007,7 +1060,7 @@ function judge(d){
 
   var title = level === 'red' ? '🔴 작업중지제 검토 필요' : level === 'amber' ? '🟡 주의 작업' : '🟢 정상 작업 가능';
   var emoji = level === 'red' ? '🔴' : level === 'amber' ? '🟡' : '🟢';
-  return {level: level, title: title, emoji: emoji, reasons: reasons, tips: list.slice(0, 3), proc: proc};
+  return {level: level, title: title, emoji: emoji, reasons: reasons, tips: list.slice(0, 3), proc: proc, hour: hr};
 }
 
 function renderWx(){
@@ -1043,10 +1096,19 @@ function renderWx(){
     html += '<li class="' + r.lv + '"><span class="dot">' + (r.lv === 'r' ? '🔴' : r.lv === 'a' ? '🟡' : '🟢') + '</span><span>' + r.t + '</span></li>';
   });
   html += '</ul>';
+  /* 강수확률은 하루 최대값(지나간 새벽·오전 값)이 아니라 지금 시각과 남은 시간 기준으로 적습니다. */
+  var hq = v.hour, rainTxt;
+  if (hq){
+    rainTxt = '현재 강수확률 ' + num(hq.curProb, 0) + '%';
+    if (hq.maxProb != null && hq.curProb != null && hq.maxProb > hq.curProb) rainTxt += ' · 남은 시간 최대 ' + hq.maxProb + '%';
+    if (hq.pastSum >= 0.1) rainTxt += ' (오늘 누적 ' + mm(hq.pastSum) + 'mm)';
+  } else {
+    rainTxt = '강수확률 ' + num((dl.precipitation_probability_max||[])[0],0) + '%';
+  }
   html += '<div style="font-size:14px;color:var(--muted);font-weight:800;margin-top:9px">' +
      '오늘 최고 ' + (tMax === null ? '—' : tMax.toFixed(1)) + '℃ / 최저 ' + (tMin === null ? '—' : tMin.toFixed(1)) + '℃ · ' +
      '오늘 최대풍속 ' + num((dl.wind_speed_10m_max||[])[0],0).toFixed(1) + 'm/s · ' +
-     '강수확률 ' + num((dl.precipitation_probability_max||[])[0],0) + '%<br>' +
+     rainTxt + '<br>' +
      '업데이트 ' + hh.getHours() + ':' + pad(hh.getMinutes()) + '</div></div>';
   html += '<div class="card"><div class="card-h">⚠️ 오늘의 안전 주의사항 3가지</div><ol class="tips">' +
     v.tips.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></div>';
