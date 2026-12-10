@@ -3357,7 +3357,7 @@ function deliverFile(blob, name, type, opt){
   if (canShare){
     body += '<button class="btn btn-primary" data-deliver="share" style="margin-top:4px">📤 공유하기 (' +
       (type === 'application/pdf' ? 'PDF 파일' : '이미지 파일') + ' 그대로 · 파일에 저장 · 카톡)</button>' +
-      '<p class="hint" style="margin:6px 0 0">공유 창에는 파일 하나만 뜹니다. 「옵션」에서 고를 것 없이 그대로 PDF로 저장·전송됩니다.</p>';
+      '<p class="hint" style="margin:6px 0 0">공유 창에는 링크 없이 PDF 파일 하나만 뜹니다. 그대로 저장·전송하시면 됩니다.</p>';
   }
   body += '<a class="btn' + (canShare ? ' btn-line' : ' btn-primary') + '" href="' + url + '" download="' + esc(name) + '" ' +
     'style="display:block;text-align:center;text-decoration:none;margin-top:8px">📥 파일로 저장</a>';
