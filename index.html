@@ -1107,7 +1107,7 @@ function renderWx(){
   }
   html += '<div style="font-size:14px;color:var(--muted);font-weight:800;margin-top:9px">' +
      '오늘 최고 ' + (tMax === null ? '—' : tMax.toFixed(1)) + '℃ / 최저 ' + (tMin === null ? '—' : tMin.toFixed(1)) + '℃ · ' +
-     '오늘 최대풍속 ' + num((dl.wind_speed_10m_max||[])[0],0).toFixed(1) + 'm/s · ' +
+     '오늘 최대풍속 ' + num((dl.wind_speed_10m_max||[])[0],0).toFixed(1) + 'm/s<br>' +
      rainTxt + '<br>' +
      '업데이트 ' + hh.getHours() + ':' + pad(hh.getMinutes()) + '</div></div>';
   html += '<div class="card"><div class="card-h">⚠️ 오늘의 안전 주의사항 3가지</div><ol class="tips">' +
