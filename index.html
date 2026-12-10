@@ -95,7 +95,19 @@ textarea.inp{min-height:110px;line-height:1.45;resize:vertical}
 .inp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
 /* ---------- weather ---------- */
-.city-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.city-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:2px}
+.sido-row{display:flex;gap:6px;overflow-x:auto;padding:10px 0 8px;margin:0 -2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.sido-row::-webkit-scrollbar{display:none}
+.sido{flex:0 0 auto;padding:9px 13px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--fg);
+  font-weight:900;font-size:15px;letter-spacing:-.03em;cursor:pointer;white-space:nowrap;font-family:inherit}
+.sido.on{background:var(--ink-strong,#141414);border-color:#141414;color:#fff}
+.sido small{display:block;font-size:11px;font-weight:800;opacity:.6;margin-top:1px}
+.city-note{font-size:13px;font-weight:800;color:var(--muted);margin:0 0 6px}
+.city-grid .city{min-height:50px;font-size:15px;line-height:1.2}
+.city-grid .city small{display:block;font-size:11px;font-weight:800;color:var(--muted);margin-top:2px}
+.city-grid .city.on small{color:#3a3200}
+.pick-or{display:flex;align-items:center;gap:8px;margin:16px 0 10px;color:var(--muted);font-size:13px;font-weight:900}
+.pick-or::before,.pick-or::after{content:'';flex:1;height:2px;background:var(--line);border-radius:2px}
 .city{min-height:52px;font-size:16px;font-weight:900;border-radius:12px;border:2px solid var(--line);
   background:var(--bg);color:var(--fg);cursor:pointer;padding:6px 4px;letter-spacing:-.03em}
 .city.on{background:var(--y);border-color:#111;color:#141414}
@@ -313,7 +325,10 @@ nav.tabs button.active{color:var(--fg);box-shadow:inset 0 4px 0 var(--y)}
     <button class="btn btn-primary btn-xl" id="btnGeo">📍 내 위치로 오늘 날씨 · 작업중지 점검</button>
     <p class="hint">버튼을 누르면 위치를 확인해서 <b>오늘 작업 가능 여부</b>를 바로 알려드립니다.</p>
     <div class="card">
-      <div class="card-h">GPS가 안 되면 지역을 고르세요</div>
+      <div class="card-h">GPS가 안 되면 지역을 고르세요 <span id="cityCount" style="font-weight:800;font-size:13px;color:var(--muted)">17개 시·도 · 229곳</span></div>
+      <input class="inp" id="citySearch" type="search" inputmode="search" autocomplete="off" placeholder="🔍 시·군·구 이름으로 바로 찾기 (예: 신안, 강남, 기장, 목포)">
+      <div class="sido-row" id="sidoRow"></div>
+      <div class="city-note" id="cityNote"></div>
       <div class="city-grid" id="cityGrid"></div>
     </div>
     <div id="wx"></div>
@@ -323,10 +338,10 @@ nav.tabs button.active{color:var(--fg);box-shadow:inset 0 4px 0 var(--y)}
   <!-- ========== TAB 2 ========== -->
   <section id="tab2" class="tab">
     <div class="sec"><span class="num">2</span><h2>공정 · 위험성평가</h2></div>
-    <div id="procTop"></div>
 
-    <div class="card">
-      <div class="card-h">공정표 올리기 (관리자)</div>
+    <!-- ① 현재 공정 선택 (최상단) -->
+    <div class="card" id="pickCard">
+      <div class="card-h">① 공정표에서 오늘 공정 고르기 <span style="font-weight:800;font-size:13px;color:var(--muted)">(관리자 · 사진/파일)</span></div>
       <label class="photobtn" for="fileSchedPhoto">📷 공정표 사진 찍기</label>
       <input type="file" id="fileSchedPhoto" accept="image/*" capture="environment" hidden>
       <label class="btn btn-sm" for="fileSched">📎 공정표 파일 올리기 <small style="font-weight:800;font-size:14px">(PDF · 한글 · CSV)</small></label>
@@ -339,15 +354,16 @@ nav.tabs button.active{color:var(--fg);box-shadow:inset 0 4px 0 var(--y)}
       </details>
       <div id="schedStatus"></div>
       <div id="schedInfo"></div>
-    </div>
 
-    <div class="card">
-      <div class="card-h">오늘 공정 직접 고르기</div>
+      <div class="pick-or"><span>또는</span></div>
+      <div class="card-h" style="margin-bottom:8px">② 간편 공종 메뉴에서 바로 고르기</div>
       <div class="proc-grid" id="procGrid"></div>
     </div>
 
-    <div id="checkWrap"></div>
+    <!-- ② 선택이 끝나면 오늘의 공정 -->
+    <div id="procTop"></div>
     <div id="riskWrap"></div>
+    <div id="checkWrap"></div>
   </section>
 
     <!-- ========== TAB 3 ========== -->
@@ -440,27 +456,49 @@ function toast(msg, kind){
 }
 
 /* ================= static data ================= */
-var CITIES = [
-  {k:'yeouido', name:'서울 여의도', lat:37.5219, lon:126.9245},
-  {k:'gangnam', name:'서울 강남', lat:37.4979, lon:127.0276},
-  {k:'incheon', name:'인천', lat:37.4563, lon:126.7052},
-  {k:'suwon',   name:'수원', lat:37.2636, lon:127.0286},
-  {k:'seongnam',name:'성남', lat:37.4200, lon:127.1265},
-  {k:'goyang',  name:'고양·일산', lat:37.6584, lon:126.8320},
-  {k:'busan',   name:'부산', lat:35.1796, lon:129.0756},
-  {k:'daegu',   name:'대구', lat:35.8714, lon:128.6014},
-  {k:'daejeon', name:'대전', lat:36.3504, lon:127.3845},
-  {k:'gwangju', name:'광주', lat:35.1595, lon:126.8526},
-  {k:'ulsan',   name:'울산', lat:35.5384, lon:129.3114},
-  {k:'changwon',name:'창원', lat:35.2280, lon:128.6811},
-  {k:'jeonju',  name:'전주', lat:35.8242, lon:127.1480},
-  {k:'cheongju',name:'청주', lat:36.6424, lon:127.4890},
-  {k:'chuncheon',name:'춘천', lat:37.8813, lon:127.7298},
-  {k:'pohang',  name:'포항', lat:36.0190, lon:129.3435},
-  {k:'jeju',    name:'제주', lat:33.4996, lon:126.5312},
-  {k:'mokpo',   name:'목포', lat:34.8118, lon:126.3922}
+var REGIONS=[
+["서울특별시","서울",37.5536,126.9876,[["강남구",37.4951,127.0628],["강동구",37.5527,127.1455],["강북구",37.6349,127.0202],["강서구",37.5623,126.8162],["관악구",37.4788,126.9523],["광진구",37.5391,127.0837],["구로구",37.4945,126.8502],["금천구",37.4749,126.8911],["노원구",37.6604,127.0672],["도봉구",37.6507,127.0301],["동대문구",37.5819,127.0541],["동작구",37.5006,126.9515],["마포구",37.5544,126.9093],["서대문구",37.5781,126.9351],["서초구",37.4945,127.0109],["성동구",37.5478,127.0246],["성북구",37.6027,127.0145],["송파구",37.5021,127.1111],["양천구",37.5206,126.8747],["영등포구",37.5261,126.9031],["용산구",37.5339,126.9775],["은평구",37.6185,126.9278],["종로구",37.5729,126.9793],["중구",37.5599,126.9940],["중랑구",37.6020,127.1046]]],
+["부산광역시","부산",35.1616,129.0568,[["강서구",35.1593,128.9330],["금정구",35.2586,129.0901],["남구",35.1365,129.0827],["동구",35.1247,129.0343],["동래구",35.2045,129.0780],["부산진구",35.1629,129.0513],["북구",35.1972,128.9913],["사상구",35.1448,128.9799],["사하구",35.0855,128.9872],["서구",35.1253,129.0195],["수영구",35.1563,129.1125],["연제구",35.1821,129.0829],["영도구",35.0785,129.0648],["중구",35.1059,129.0333],["해운대구",35.1666,129.1679],["기장군",35.2972,129.2008]]],
+["대구광역시","대구",35.8886,128.5762,[["남구",35.8412,128.5880],["달서구",35.8257,128.5240],["동구",35.8857,128.6330],["북구",35.9000,128.5917],["서구",35.8747,128.5511],["수성구",35.8591,128.6262],["중구",35.8668,128.5954],["군위군",36.1700,128.6471],["달성군",35.7747,128.4296]]],
+["인천광역시","인천",37.4812,126.6012,[["계양구",37.5231,126.7447],["남구",37.4636,126.6500],["남동구",37.4183,126.7184],["동구",37.4838,126.6369],["부평구",37.4972,126.7111],["서구",37.5523,126.6554],["연수구",37.4191,126.6649],["중구",37.4735,126.6215],["강화군",37.7472,126.4856],["옹진군",37.2336,126.1231]]],
+["광주광역시","광주",35.1548,126.8912,[["광산구",35.1616,126.8081],["남구",35.1216,126.9094],["동구",35.1459,126.9232],["북구",35.1923,126.9244],["서구",35.1525,126.8911]]],
+["대전광역시","대전",36.3307,127.3922,[["대덕구",36.3959,127.4344],["동구",36.3294,127.4431],["서구",36.2807,127.3453],["유성구",36.3668,127.3270],["중구",36.2804,127.4109]]],
+["울산광역시","울산",35.5523,129.3135,[["남구",35.5438,129.3292],["동구",35.5047,129.4186],["북구",35.5824,129.3605],["중구",35.5684,129.3323],["울주군",35.5623,129.1269]]],
+["세종특별자치시","세종",36.4800,127.2890,[["세종시",36.4800,127.2890]]],
+["경기도","경기",37.4864,127.0782,[["고양시",37.6564,126.8350],["과천시",37.4341,126.9999],["광명시",37.4444,126.8650],["광주시",37.4294,127.2551],["구리시",37.5986,127.1394],["군포시",37.3426,126.9215],["김포시",37.5942,126.7425],["남양주시",37.6522,127.2401],["동두천시",37.9189,127.0690],["부천시",37.4989,126.7831],["성남시",37.4188,127.1288],["수원시",37.2859,127.0099],["시흥시",37.3907,126.7888],["안산시",37.3169,126.8305],["안성시",37.0379,127.3006],["안양시",37.3925,126.9269],["양주시",37.8173,127.0460],["여주시",37.2956,127.6367],["오산시",37.1522,127.0706],["용인시",37.2383,127.1779],["의왕시",37.3450,126.9758],["의정부시",37.7386,127.0477],["이천시",37.2792,127.4425],["파주시",37.7595,126.7777],["평택시",36.9947,127.0889],["포천시",37.8937,127.2003],["하남시",37.5389,127.2125],["화성시",37.2002,126.8291],["가평군",37.8308,127.5152],["양평군",37.4888,127.4922],["연천군",38.0940,127.0758]]],
+["강원특별자치도","강원",37.7444,128.3507,[["강릉시",37.7519,128.8783],["동해시",37.5234,129.1136],["삼척시",37.4501,129.1663],["속초시",38.2073,128.5927],["원주시",37.3210,127.9213],["춘천시",37.8805,127.7278],["태백시",37.1652,128.9857],["고성군",38.3794,128.4675],["양구군",38.1058,127.9894],["양양군",38.0622,128.6147],["영월군",37.1833,128.4615],["인제군",38.0442,128.2788],["정선군",37.3891,128.7300],["철원군",38.2439,127.4452],["평창군",37.3703,128.3931],["홍천군",37.6918,127.8857],["화천군",38.1421,127.6762],["횡성군",37.4882,127.9857]]],
+["충청북도","충북",36.7275,127.7728,[["제천시",37.0621,128.1406],["청주시",36.6372,127.4897],["충주시",37.0179,127.8771],["괴산군",36.7718,127.8143],["단양군",36.9862,128.3695],["보은군",36.4949,127.7287],["영동군",36.1645,127.7902],["옥천군",36.3012,127.5680],["음성군",36.9260,127.6807],["증평군",36.7838,127.5986],["진천군",36.8567,127.4433]]],
+["충청남도","충남",36.4995,126.8655,[["계룡시",36.2930,127.2258],["공주시",36.4556,127.1247],["논산시",36.1977,127.1214],["당진시",36.9167,126.6667],["보령시",36.3565,126.5944],["서산시",36.7852,126.4657],["아산시",36.7836,127.0042],["천안시",36.8049,127.1943],["금산군",36.1338,127.4806],["부여군",36.2626,126.8580],["서천군",36.1082,126.6972],["예산군",36.6822,126.7959],["청양군",36.4459,126.8429],["태안군",36.7004,126.2839],["홍성군",36.5671,126.6263]]],
+["전북특별자치도","전북",35.7115,127.1151,[["군산시",35.9358,126.6834],["김제시",35.8070,126.9076],["남원시",35.4297,127.4321],["익산시",35.9439,126.9544],["전주시",35.8219,127.1489],["정읍시",35.6000,126.9167],["고창군",35.4348,126.7005],["무주군",35.9317,127.7112],["부안군",35.7000,126.6667],["순창군",35.4167,127.1667],["완주군",35.8451,127.1475],["임실군",35.6066,127.2301],["장수군",35.6667,127.5333],["진안군",35.8216,127.4118]]],
+["전라남도","전남",34.8949,126.8642,[["광양시",35.0293,127.6488],["나주시",35.0568,126.6736],["목포시",34.8083,126.3942],["순천시",34.9895,127.3955],["여수시",34.7765,127.6425],["강진군",34.6179,126.7676],["고흥군",34.5833,127.3333],["곡성군",35.2145,127.2628],["구례군",35.2094,127.4644],["담양군",35.3398,126.9912],["무안군",34.9564,126.4404],["보성군",34.8143,127.1577],["신안군",34.8262,126.1086],["영광군",35.2871,126.4362],["영암군",34.7979,126.6265],["완도군",34.3118,126.7385],["장성군",35.3273,126.7682],["장흥군",34.6667,126.9167],["진도군",34.4102,126.1688],["함평군",35.1164,126.5322],["해남군",34.5405,126.5187],["화순군",35.0084,127.0258]]],
+["경상북도","경북",36.3572,128.8099,[["경산시",35.8333,128.8000],["경주시",35.8428,129.2117],["구미시",36.2101,128.3544],["김천시",36.1448,128.1116],["문경시",36.5946,128.1995],["상주시",36.4167,128.1667],["안동시",36.5664,128.7227],["영주시",36.8746,128.5863],["영천시",36.0000,129.0000],["포항시",36.0833,129.3667],["고령군",35.7496,128.2971],["봉화군",36.8895,128.7357],["성주군",35.9189,128.2884],["영덕군",36.4813,129.3108],["영양군",36.6959,129.1420],["예천군",36.6527,128.4301],["울릉군",37.5044,130.8608],["울진군",36.9197,129.3197],["의성군",36.3612,128.6152],["청도군",35.6717,128.7851],["청송군",36.4329,129.0516],["칠곡군",36.0151,128.4614]]],
+["경상남도","경남",35.2626,128.2980,[["거제시",34.9000,128.6667],["김해시",35.2500,128.8667],["밀양시",35.4933,128.7489],["사천시",35.0038,128.0686],["양산시",35.3987,129.0361],["진주시",35.2045,128.1241],["창원시",35.2753,128.6515],["통영시",34.8736,128.3971],["거창군",35.6874,127.9114],["고성군",35.0148,128.2824],["남해군",34.8043,127.9271],["산청군",35.3663,127.8706],["의령군",35.3923,128.2692],["창녕군",35.5082,128.4902],["하동군",35.1363,127.7729],["함안군",35.2912,128.4297],["함양군",35.5523,127.7120],["합천군",35.5741,128.1384]]],
+["제주특별자치도","제주",33.4014,126.5097,[["서귀포시",33.2931,126.4975],["제주시",33.5097,126.5219]]]
 ];
 
+/* 시·도 → 모든 시·군·구 (전국 17개 시·도 · 229개) 를 평평한 목록으로 */
+var FLAT = [];
+REGIONS.forEach(function(r){
+  r[4].forEach(function(g){
+    FLAT.push({k: r[1] + '|' + g[0], sido: r[0], short: r[1], sigungu: g[0],
+      name: (r[1] === g[0] ? g[0] : r[1] + ' ' + g[0]), lat: g[1], lon: g[2]});
+  });
+});
+var CITIES = FLAT;                     /* 예전 이름 쓰는 곳이 있어 그대로 둡니다 */
+var SIDO = REGIONS.map(function(r){ return {name: r[0], short: r[1], lat: r[2], lon: r[3], n: r[4].length}; });
+var LEGACY_CITY = {                     /* 예전에 저장된 짧은 지역 이름 → 가장 가까운 시·군·구 */
+  yeouido: [37.5219, 126.9245], gangnam: [37.4979, 127.0276], incheon: [37.4563, 126.7052],
+  suwon: [37.2636, 127.0286], seongnam: [37.4200, 127.1265], goyang: [37.6584, 126.8320],
+  busan: [35.1796, 129.0756], daegu: [35.8714, 128.6014], daejeon: [36.3504, 127.3845],
+  gwangju: [35.1595, 126.8526], ulsan: [35.5384, 129.3114], changwon: [35.2280, 128.6811],
+  jeonju: [35.8242, 127.1480], cheongju: [36.6424, 127.4890], chuncheon: [37.8813, 127.7298],
+  pohang: [36.0190, 129.3435], jeju: [33.4996, 126.5312], mokpo: [34.8118, 126.3922]
+};
+function cityOf(k){
+  if (!k) return null;
+  for (var i = 0; i < FLAT.length; i++) if (FLAT[i].k === k) return FLAT[i];
+  return null;
+}
 var WMO = {
   0:{t:'맑음', i:'☀️'}, 1:{t:'대체로 맑음', i:'🌤️'}, 2:{t:'구름 조금', i:'⛅'}, 3:{t:'흐림', i:'☁️'},
   45:{t:'안개', i:'🌫️'}, 48:{t:'안개', i:'🌫️'},
@@ -608,6 +646,7 @@ var S = {
   name: store.get('tbm.name', ''),
   team: store.get('tbm.team', ''),
   city: store.get('tbm.city', null),
+  sido: store.get('tbm.sido', '서울'),
   weather: store.get('tbm.weather', null),
   schedule: store.get('tbm.schedule', null),
   schedImg: store.get('tbm.schedimg', null),
@@ -677,7 +716,7 @@ function haversine(a, b, c, d){
 }
 function nearestCity(lat, lon){
   var best = null, bd = 1e9;
-  CITIES.forEach(function(c){
+  FLAT.forEach(function(c){
     var d = haversine(lat, lon, c.lat, c.lon);
     if (d < bd){ bd = d; best = c; }
   });
@@ -838,14 +877,53 @@ function renderWx(){
   box.innerHTML = html;
 }
 
-function renderCities(){
-  var g = $('#cityGrid');
-  g.innerHTML = CITIES.map(function(c){
-    var on = (S.weather && S.weather.cityKey === c.k) || S.city === c.k;
-    return '<button class="city' + (on ? ' on' : '') + '" data-city="' + c.k + '">' + esc(c.name) + '</button>';
+function cityQuery(){
+  var el = $('#citySearch');
+  return el ? String(el.value || '').trim() : '';
+}
+function cityList(){
+  var q = cityQuery();
+  if (q){
+    var qq = q.replace(/\s+/g, '').toLowerCase();
+    return FLAT.filter(function(c){
+      return (c.name + c.sigungu + c.sido).replace(/\s+/g, '').toLowerCase().indexOf(qq) >= 0;
+    }).slice(0, 60);
+  }
+  return FLAT.filter(function(c){ return c.short === S.sido; });
+}
+function renderSido(){
+  var row = $('#sidoRow');
+  if (!row) return;
+  var q = cityQuery();
+  row.innerHTML = SIDO.map(function(d){
+    return '<button class="sido' + (!q && d.short === S.sido ? ' on' : '') + '" data-sido="' + esc(d.short) + '">' +
+      esc(d.short) + '<small>' + d.n + '곳</small></button>';
   }).join('');
 }
-
+function renderCities(){
+  var g = $('#cityGrid');
+  if (!g) return;
+  renderSido();
+  var q = cityQuery();
+  var list = cityList();
+  var note = $('#cityNote');
+  var cur = (S.weather && S.weather.cityKey) || S.city;
+  if (q){
+    if (note) note.innerHTML = '🔍 「' + esc(q) + '」 검색 결과 <b>' + list.length + '곳</b>' + (list.length >= 60 ? ' (앞 60곳)' : '');
+    if (!list.length){
+      g.innerHTML = '<div class="empty" style="grid-column:1/-1;padding:14px 4px">검색 결과가 없습니다.<br>시·군·구 이름을 두 글자 이상 적어 주세요.</div>';
+      return;
+    }
+  } else {
+    var d = SIDO.filter(function(x){ return x.short === S.sido; })[0] || SIDO[0];
+    if (note) note.innerHTML = '🏙 <b>' + esc(d.name) + '</b> · 시·군·구 ' + d.n + '곳 <span style="opacity:.7">(시·도는 옆으로 넘겨 고르세요)</span>';
+  }
+  g.innerHTML = list.map(function(c){
+    var on = (cur === c.k);
+    return '<button class="city' + (on ? ' on' : '') + '" data-city="' + esc(c.k) + '">' + esc(c.sigungu) +
+      (q ? '<small>' + esc(c.short) + '</small>' : '') + '</button>';
+  }).join('');
+}
 function criteriaSheet(){
   openSheet('작업중지 판정 기준', '' +
     '<p style="margin:0 0 10px;font-size:16px;font-weight:800;color:var(--muted)">기상청·산업안전 기준을 참고한 자동 판정입니다. 현장 여건에 따라 안전관리자가 최종 판단합니다.</p>' +
@@ -1458,7 +1536,7 @@ function renderChecklist(){
   var total = all.items.length;
   var done = all.items.filter(function(it){ return st.checked.indexOf(it.id) >= 0; }).length;
   var pct = total ? Math.round(done / total * 100) : 0;
-  var html = '<div class="sec" style="margin-top:22px"><span class="num" style="background:var(--green);color:#fff">✓</span><h2>수시 위험성평가</h2></div>';
+  var html = '<div class="sec" style="margin-top:22px"><span class="num" style="background:var(--green);color:#fff">✓</span><h2>위험요인 확인 체크리스트</h2></div>';
   html += '<div class="card"><div class="card-h">' + esc(pk.name) + ' · 오늘 위험요인 체크</div>';
   html += '<div class="bar"><i style="width:' + pct + '%;background:' + (done === total && total ? 'var(--green)' : 'var(--y-deep)') + '"></i></div>';
   html += '<div class="bar-lbl"><span>확인 ' + done + ' / ' + total + '</span><span>' + pct + '%</span></div>';
@@ -1740,7 +1818,7 @@ function renderRisk(){
   var p = currentProcess(), t = todayKey();
   var pk = p ? packOf(p) : null;
   var rdoc = p ? loadRiskDoc(p, t) : null;
-  var html = '<div class="sec" style="margin-top:22px"><span class="num" style="background:var(--amber);color:#fff">↻</span><h2>수시 위험성평가</h2></div>';
+  var html = '<div class="sec" style="margin-top:22px"><span class="num" style="background:var(--amber);color:#fff">↻</span><h2>수시 위험성평가 (위험성평가표)</h2></div>';
   html += '<div class="card"><div class="card-h">' +
     (pk ? pk.emoji + ' ' + esc(pk.name) + ' · 위험성평가표 불러오기' : '오늘 공정을 먼저 골라 주세요') + '</div>';
   if (!p){
@@ -3251,6 +3329,10 @@ function deliverFile(blob, name, type, opt){
     body += '<a class="btn btn-sm btn-line" href="' + opt.pdfUrl + '" target="_blank" rel="noopener" ' +
       'style="display:block;text-align:center;text-decoration:none;margin-top:8px">🔗 PDF 새 창에서 열기</a>';
   }
+  if (opt.pngUrl){
+    body += '<a class="btn btn-sm btn-line" href="' + opt.pngUrl + '" target="_blank" rel="noopener" ' +
+      'style="display:block;text-align:center;text-decoration:none;margin-top:8px">🔗 이미지 새 창에서 열기 (길게 눌러 저장)</a>';
+  }
   body += '<p class="hint" style="margin:10px 0 0">' + esc(name) + ' · ' + Math.round(blob.size / 1024) + 'KB' +
     (auto ? ' · 다운로드가 시작되지 않았다면 위 버튼을 눌러 주세요.' : '') + '</p>' +
     '<button class="btn btn-sm btn-line" data-act="closesheet" style="margin-top:8px">닫기</button>';
@@ -3313,7 +3395,10 @@ function savePdf(){
       });
     });
   } else {
-    job = docCanvas().then(pdfFromCanvas).then(function(blob){
+    job = docCanvasPure().catch(function(e){
+      if (window.DEBUG) console.log('pure canvas fail', e);
+      return docCanvas();
+    }).then(pdfFromCanvas).then(function(blob){
       if (!blob || blob.size < 800) throw new Error('empty');
       deliverFile(blob, name, 'application/pdf', {title: 'PDF 저장'});
     });
@@ -3326,17 +3411,319 @@ function savePdf(){
   }).then(restore);
 }
 
+/* ================= 안전서류 → 순수 Canvas 2D 렌더러 =================
+   html2canvas 는 웹뷰·폰트·이미지에 따라 실패할 수 있어서,
+   서류 내용(blocks)을 캔버스에 직접 그려 어떤 브라우저에서도 PNG 가 나오게 합니다. */
+var DOC_FONT = 'Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
+var DOC_INK = '#13171C', DOC_MUT = '#5B636B', DOC_LINE = '#DED8C7',
+    DOC_HEADBG = '#F4F1E7', DOC_Y = '#FFD400', DOC_SOFT = '#FAF7EE';
+var DOC_LEVEL = {
+  green: ['#0E8F4E', '#EAF6EF'], amber: ['#B87400', '#FDF3E0'],
+  red: ['#C8181C', '#FBE9E9'], idle: ['#5B636B', '#F4F1E7']
+};
+
+function docFont(size, weight){ return (weight || '400') + ' ' + size + 'px ' + DOC_FONT; }
+
+function docMeasureCtx(){
+  var c = document.createElement('canvas');
+  c.width = c.height = 8;
+  return c.getContext('2d');
+}
+
+/* 글자를 폭에 맞춰 줄바꿈 (한글은 글자 단위, 영어는 단어 단위) */
+function docWrap(mc, str, font, maxW){
+  mc.font = font;
+  var out = [];
+  String(str == null ? '' : str).split('\n').forEach(function(par){
+    var line = '';
+    par.split(' ').forEach(function(word){
+      var cand = line ? line + ' ' + word : word;
+      if (mc.measureText(cand).width <= maxW){ line = cand; return; }
+      if (line){ out.push(line); line = ''; }
+      var w = word;
+      while (w.length > 1 && mc.measureText(w).width > maxW){
+        var i = 1;
+        while (i < w.length && mc.measureText(w.slice(0, i + 1)).width <= maxW) i++;
+        out.push(w.slice(0, i));
+        w = w.slice(i);
+      }
+      line = w;
+    });
+    out.push(line);
+  });
+  return out.length ? out : [''];
+}
+
+/* 서류 blocks 를 그릴 명령 목록으로 바꿉니다 (그리기 전에 높이를 알기 위해) */
+function docLayout(meta, imgs){
+  var W = 1240, PAD = 64, CW = W - PAD * 2;
+  var ops = [], y = 0;
+  var mc = docMeasureCtx();
+  function rect(x, yy, w, h, fill, stroke, lw){
+    ops.push({o: 'rect', x: x, y: yy, w: w, h: h, fill: fill || null, stroke: stroke || null, lw: lw || 1.5});
+  }
+  function txt(s, x, yy, font, color, align){ ops.push({o: 'text', s: String(s == null ? '' : s), x: x, y: yy, font: font, color: color || DOC_INK, align: align || 'left'}); }
+  function line(x1, y1, x2, y2, color, w){ ops.push({o: 'line', x1: x1, y1: y1, x2: x2, y2: y2, color: color || DOC_LINE, w: w || 1.5}); }
+
+  /* 제목 */
+  y = PAD + 34;
+  txt(meta.title || '현장 TBM 안전서류', PAD, y, docFont(44, 900), DOC_INK);
+  y += 40;
+  if (meta.subtitle){
+    txt(meta.subtitle, PAD, y, docFont(24, 600), DOC_MUT);
+    y += 26;
+  }
+  y += 12;
+  rect(PAD, y, CW, 7, DOC_Y);
+  y += 7 + 26;
+
+  /* 표 한 칸(여러 줄) */
+  function cellBlock(x, yy, w, h, text, size, weight, color){
+    var font = docFont(size, weight);
+    var lines = docWrap(mc, text, font, w - 22);
+    var lh = Math.round(size * 1.42);
+    var ty = yy + h / 2 - (lines.length - 1) * lh / 2 + Math.round(size * 0.34);
+    lines.forEach(function(ln, i){ txt(ln, x + 11, ty + i * lh, font, color || DOC_INK); });
+  }
+
+  (meta.blocks || []).forEach(function(b){
+    if (!b) return;
+    if (b.t === 'kv'){
+      var rows = b.rows || [], lw = 190, rh = [];
+      rows.forEach(function(r){
+        var v = docWrap(mc, String(r[1] == null ? '' : r[1]), docFont(26, 600), CW - lw - 22);
+        rh.push(Math.max(54, v.length * 37 + 18));
+      });
+      rows.forEach(function(r, i){
+        var h = rh[i];
+        rect(PAD, y, CW, h, null, DOC_LINE);
+        rect(PAD, y, lw, h, DOC_HEADBG, null, 0);
+        line(PAD + lw, y, PAD + lw, y + h, DOC_LINE);
+        cellBlock(PAD, y, lw, h, ' ' + r[0], 26, 800, DOC_INK);
+        cellBlock(PAD + lw, y, CW - lw, h, r[1], 26, 600, DOC_INK);
+        y += h;
+      });
+      y += 10;
+    } else if (b.t === 'h'){
+      y += 26;
+      txt(b.x, PAD, y + 30, docFont(32, 900), DOC_INK);
+      y += 42;
+      line(PAD, y, PAD + CW, y, '#E7E1D2', 4);
+      y += 10;
+    } else if (b.t === 'verdict'){
+      var col = DOC_LEVEL[b.level] || DOC_LEVEL.idle;
+      y += 8;
+      var vh = b.sub ? 124 : 96;
+      rect(PAD, y, CW, vh, col[1], col[0], 3);
+      txt(b.x, PAD + 24, y + (b.sub ? 52 : 62), docFont(40, 900), col[0]);
+      if (b.sub) txt(b.sub, PAD + 24, y + 92, docFont(25, 700), col[0]);
+      y += vh + 10;
+    } else if (b.t === 'table'){
+      var head = b.head || [], rows2 = b.rows || [], widths = b.widths || [];
+      var cols = head.length || (rows2[0] ? rows2[0].length : 1);
+      var cw = [];
+      if (widths.length === cols){
+        var sum = widths.reduce(function(a, x){ return a + x; }, 0);
+        widths.forEach(function(x){ cw.push(CW * x / sum); });
+      } else {
+        for (var i = 0; i < cols; i++) cw.push(CW / cols);
+      }
+      function rowHeight(cells){
+        var h = 0;
+        cells.forEach(function(c, i){
+          var f = docFont(24, 500);
+          if (c && typeof c === 'object' && c.img){
+            var ar = (imgs[c.img] && imgs[c.img].height) ? imgs[c.img].height / imgs[c.img].width : 0.25;
+            h = Math.max(h, Math.min(88, (cw[i] - 26) * ar) + 14);
+            return;
+          }
+          var lines = docWrap(mc, String(c == null ? '' : c), f, cw[i] - 22);
+          h = Math.max(h, lines.length * 34 + 18);
+        });
+        return Math.max(46, h);
+      }
+      function drawRow(cells, bold, fill){
+        var h = rowHeight(cells), x = PAD;
+        cells.forEach(function(c, i){
+          var f = docFont(24, bold ? 800 : 500);
+          rect(x, y, cw[i], h, fill || null, DOC_LINE);
+          if (c && typeof c === 'object' && c.img && imgs[c.img]){
+            var im = imgs[c.img];
+            var ih = Math.min(84, (cw[i] - 26) * (im.height / im.width));
+            var iw = ih * (im.width / im.height);
+            ops.push({o: 'img', x: x + (cw[i] - iw) / 2, y: y + (h - ih) / 2, w: iw, h: ih, el: im});
+          } else {
+            var lines = docWrap(mc, String(c == null ? '' : c), f, cw[i] - 22);
+            var lh = 34, ty = y + h / 2 - (lines.length - 1) * lh / 2 + 8;
+            lines.forEach(function(ln, k){ txt(ln, x + 11, ty + k * lh, f, DOC_INK); });
+          }
+          x += cw[i];
+        });
+        y += h;
+      }
+      if (head.length) drawRow(head, true, DOC_HEADBG);
+      rows2.forEach(function(r){ drawRow(r, false, null); });
+      y += 12;
+    } else if (b.t === 'ul'){
+      (b.items || []).forEach(function(it){
+        var lines = docWrap(mc, it, docFont(26, 550), CW - 30);
+        lines.forEach(function(ln, i){
+          if (i === 0) txt('•', PAD + 4, y + 26, docFont(26, 800), DOC_INK);
+          txt(ln, PAD + 30, y + 26, docFont(26, 550), DOC_INK);
+          y += 37;
+        });
+        y += 4;
+      });
+      y += 6;
+    } else if (b.t === 'note'){
+      var nlines = docWrap(mc, b.x, docFont(24, 600), CW - 40);
+      var nh = nlines.length * 34 + 26;
+      rect(PAD, y, CW, nh, DOC_SOFT, DOC_LINE);
+      nlines.forEach(function(ln, i){ txt(ln, PAD + 20, y + 32 + i * 34, docFont(24, 600), '#454B52'); });
+      y += nh + 12;
+    } else if (b.t === 'p'){
+      var plines = docWrap(mc, b.x, docFont(26, 550), CW);
+      plines.forEach(function(ln, i){ txt(ln, PAD, y + 26 + i * 37, docFont(26, 550), DOC_INK); });
+      y += plines.length * 37 + 10;
+    } else if (b.t === 'foot'){
+      y += 14;
+      line(PAD, y, PAD + CW, y, DOC_LINE, 2);
+      y += 24;
+      var flines = docWrap(mc, b.x, docFont(21, 500), CW);
+      flines.forEach(function(ln, i){ txt(ln, PAD, y + i * 29, docFont(21, 500), DOC_MUT); });
+      y += flines.length * 29;
+    }
+  });
+
+  return {w: W, h: Math.round(y + PAD), ops: ops};
+}
+
+function docRenderCanvas(layout){
+  var cv = document.createElement('canvas');
+  cv.width = layout.w;
+  cv.height = Math.max(200, layout.h);
+  var c = cv.getContext('2d');
+  c.fillStyle = '#ffffff';
+  c.fillRect(0, 0, cv.width, cv.height);
+  c.textBaseline = 'alphabetic';
+  layout.ops.forEach(function(op){
+    if (op.o === 'rect'){
+      if (op.fill){ c.fillStyle = op.fill; c.fillRect(op.x, op.y, op.w, op.h); }
+      if (op.stroke){
+        c.strokeStyle = op.stroke; c.lineWidth = op.lw;
+        c.strokeRect(op.x + op.lw / 2, op.y + op.lw / 2, op.w - op.lw, op.h - op.lw);
+      }
+    } else if (op.o === 'text'){
+      c.font = op.font; c.fillStyle = op.color; c.textAlign = op.align;
+      c.fillText(op.s, op.x, op.y);
+    } else if (op.o === 'line'){
+      c.strokeStyle = op.color; c.lineWidth = op.w;
+      c.beginPath(); c.moveTo(op.x1, op.y1); c.lineTo(op.x2, op.y2); c.stroke();
+    } else if (op.o === 'img' && op.el){
+      c.drawImage(op.el, op.x, op.y, op.w, op.h);
+    }
+  });
+  c.textAlign = 'left';
+  return cv;
+}
+
+function docLoadImages(meta){
+  var srcs = [];
+  (meta.blocks || []).forEach(function(b){
+    if (b && b.t === 'table') (b.rows || []).forEach(function(r){
+      (r || []).forEach(function(cell){ if (cell && typeof cell === 'object' && cell.img && srcs.indexOf(cell.img) < 0) srcs.push(cell.img); });
+    });
+  });
+  return Promise.all(srcs.map(function(src){
+    return new Promise(function(res){
+      var im = new Image();
+      im.onload = function(){ res({src: src, el: im}); };
+      im.onerror = function(){ res(null); };
+      im.src = src;
+    });
+  })).then(function(list){
+    var map = {};
+    list.forEach(function(x){ if (x) map[x.src] = x.el; });
+    return map;
+  });
+}
+
+/* 안전서류 내용을 순수 캔버스로 그려 PNG 를 만듭니다 */
+function docCanvasPure(){
+  return buildPdfRequest().then(function(meta){
+    return docLoadImages(meta).then(function(imgs){
+      return docRenderCanvas(docLayout(meta, imgs));
+    });
+  });
+}
+
+function imageBody(payload){
+  var body = JSON.stringify(payload);
+  if (body.length > 175 * 1024){            // 서명 그림을 빼고 글자만 보냅니다
+    payload.blocks.forEach(function(b){
+      if (b.t === 'table' && b.head && b.head[3] === '서명'){
+        b.rows = b.rows.map(function(r){ return [r[0], r[1], r[2], '서명 확인']; });
+      }
+    });
+    body = JSON.stringify(payload);
+  }
+  return body;
+}
+
+/* 1) 미니앱 서버가 PDF→PNG 로 만들어 주는 길 (가장 또렷하고 실패가 없음) */
+function imageFromServer(name){
+  if (!MINI) return Promise.reject(new Error('not-mini'));
+  return buildPdfRequest().then(function(payload){
+    return fetch('api/export-image', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: imageBody(payload)
+    }).then(function(r){
+      if (!r.ok) throw new Error('http ' + r.status);
+      var token = r.headers.get('X-Image-Token') || '';
+      return r.blob().then(function(blob){
+        if (!blob || blob.size < 500) throw new Error('empty');
+        deliverFile(blob, name, 'image/png',
+          {title: '이미지로 저장', image: true, pngUrl: token ? ('api/download-image/' + token) : ''});
+        return true;
+      });
+    });
+  });
+}
+
+/* 2) 폰 안에서 직접 그리는 길 (서버가 없어도·서버가 실패해도 100% PNG) */
+function imageFromCanvas(name){
+  return docCanvasPure().then(function(cv){
+    return canvasBlob(cv, 'image/png');
+  }).then(function(blob){
+    if (!blob || blob.size < 500) throw new Error('empty');
+    deliverFile(blob, name, 'image/png', {title: '이미지로 저장', image: true});
+    return true;
+  });
+}
+
+/* 3) 마지막 수단: html2canvas */
+function imageFromHtml2Canvas(name){
+  return docCanvas().then(function(cv){
+    return canvasBlob(cv, 'image/png');
+  }).then(function(blob){
+    if (!blob || blob.size < 500) throw new Error('empty');
+    deliverFile(blob, name, 'image/png', {title: '이미지로 저장', image: true});
+    return true;
+  });
+}
+
 function saveImg(){
   var restore = btnBusy('[data-act="saveimg"]', '⏳ 이미지 만드는 중...');
   var name = 'TBM_안전서류_' + todayKey() + '.png';
-  return docCanvas().then(function(cv){
-    return canvasBlob(cv, 'image/png').then(function(blob){
-      if (!blob || blob.size < 500) throw new Error('empty');
-      deliverFile(blob, name, 'image/png', {title: '이미지로 저장', image: true});
-    });
+  var job = MINI ? imageFromServer(name).catch(function(e){
+      if (window.DEBUG) console.log('server image fail', e);
+      return imageFromCanvas(name);
+    }) : imageFromCanvas(name);
+  return job.catch(function(e){
+    if (window.DEBUG) console.log('canvas image fail', e);
+    return imageFromHtml2Canvas(name);
   }).catch(function(e){
-    if (window.DEBUG) console.log(e);
-    toast('이미지를 만들지 못했습니다. 화면을 길게 눌러 캡처해 주세요.', 'warn');
+    if (window.DEBUG) console.log('image fail', e);
+    toast('이미지를 만들지 못했습니다. 「PDF로 저장」을 눌러 주세요.', 'warn');
   }).then(restore);
 }
 
@@ -3648,7 +4035,7 @@ function openSheet(title, bodyHtml){
 
 /* ================= global clicks ================= */
 document.addEventListener('click', function(e){
-  var t = e.target.closest ? e.target.closest('[data-act],[data-city],[data-proc],[data-cproc],[data-chk],[data-delchk],[data-delrisk],[data-dellog],[data-q],[data-key]') : null;
+  var t = e.target.closest ? e.target.closest('[data-act],[data-sido],[data-city],[data-proc],[data-cproc],[data-chk],[data-delchk],[data-delrisk],[data-dellog],[data-q],[data-key]') : null;
   if (!t) return;
 
   var act = t.getAttribute('data-act');
@@ -3680,10 +4067,21 @@ document.addEventListener('click', function(e){
   if (act === 'savedochtml'){ saveDocHtml(); return; }
   if (act === 'docedit'){ toggleDocEdit(); return; }
 
+  var sido = t.getAttribute('data-sido');
+  if (sido){
+    S.sido = sido;
+    store.set('tbm.sido', sido);
+    renderCities();
+    return;
+  }
   var city = t.getAttribute('data-city');
   if (city){
-    var c = CITIES.filter(function(x){ return x.k === city; })[0];
-    if (c) measureWx(c.lat, c.lon, c.name, c.k);
+    var c = cityOf(city);
+    if (c){
+      S.sido = c.short;
+      store.set('tbm.sido', c.short);
+      measureWx(c.lat, c.lon, c.name, c.k);
+    }
     return;
   }
   var proc = t.getAttribute('data-proc');
@@ -3774,6 +4172,11 @@ function renderHeader(){
 }
 
 function bindInputs(){
+  var cs = $('#citySearch');
+  if (cs){
+    cs.addEventListener('input', function(){ renderCities(); });
+    cs.addEventListener('search', function(){ renderCities(); });
+  }
   var sn = $('#signName'), st = $('#signTeam');
   if (sn){
     sn.value = S.name || '';
@@ -3794,6 +4197,20 @@ function bindInputs(){
 
 function boot(){
   injectDocCss();
+  /* 예전 버전이 저장한 짧은 지역 이름('gangnam' 등)을 새 시·군·구로 옮깁니다 */
+  if (S.city && !cityOf(S.city)){
+    var lp = LEGACY_CITY[S.city];
+    if (lp){
+      var nc0 = nearestCity(lp[0], lp[1]);
+      S.city = nc0.city ? nc0.city.k : null;
+      if (nc0.city) S.sido = nc0.city.short;
+    } else {
+      S.city = null;
+    }
+  }
+  var curCity = cityOf(S.city);
+  if (curCity) S.sido = curCity.short;
+  if (!SIDO.some(function(d){ return d.short === S.sido; })) S.sido = '서울';
   renderHeader();
   renderCities();
   renderWx();
