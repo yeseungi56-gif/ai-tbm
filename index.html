@@ -3316,7 +3316,7 @@ function deliverFile(blob, name, type, opt){
   // ② 아이폰: 실제로 누를 수 있는 버튼을 띄운다 (누를 때 공유 시트가 열림)
   var body = '';
   if (opt.image){
-    body += '<img src="' + url + '" alt="안전서류 이미지" style="width:100%;border:1px solid #e2ded4;border-radius:10px;margin-bottom:10px">' +
+    body += '<img src="' + (opt.imgSrc || url) + '" alt="안전서류 이미지" style="width:100%;border:1px solid #e2ded4;border-radius:10px;margin-bottom:10px">' +
       '<p class="hint" style="margin:0 0 10px">위 그림을 <b>길게 누르면</b> 「사진에 저장」이 나옵니다.</p>';
   }
   if (canShare){
@@ -3681,8 +3681,9 @@ function imageFromServer(name){
       var token = r.headers.get('X-Image-Token') || '';
       return r.blob().then(function(blob){
         if (!blob || blob.size < 500) throw new Error('empty');
+        var purl = token ? ('api/download-image/' + token) : '';
         deliverFile(blob, name, 'image/png',
-          {title: '이미지로 저장', image: true, pngUrl: token ? ('api/download-image/' + token) : ''});
+          {title: '이미지로 저장', image: true, pngUrl: purl, imgSrc: purl});
         return true;
       });
     });
@@ -3722,8 +3723,9 @@ function saveImg(){
     if (window.DEBUG) console.log('canvas image fail', e);
     return imageFromHtml2Canvas(name);
   }).catch(function(e){
+    window.__imgErr = e && (e.message || e.name || String(e));
     if (window.DEBUG) console.log('image fail', e);
-    toast('이미지를 만들지 못했습니다. 「PDF로 저장」을 눌러 주세요.', 'warn');
+    toast('이미지를 만들지 못했습니다(' + String(window.__imgErr || '알 수 없음').slice(0, 18) + '). 「PDF로 저장」을 눌러 주세요.', 'warn');
   }).then(restore);
 }
 
