@@ -5693,6 +5693,19 @@ function applyRemoteSite(sc){
     S.weather = sc.weather; store.set('tbm.weather', S.weather); dirty = true;
   }
   var proc = sc.process || '';
+  /* 다른 폰이 직접 입력한 공정(규칙 연동 키)도 이름을 받아 그대로 이어 봅니다 */
+  if (proc && !isProc(proc) && sc.processName){
+    var pn = String(sc.processName).slice(0, 40);
+    if (proc.indexOf('rp') === 0){
+      RPK[proc] = makeRulePack(pn);
+      S.ruleProc[proc] = pn;
+      try { store.set('tbm.ruleproc', S.ruleProc); } catch(e){}
+    } else if (proc.indexOf('x') === 0){
+      S.customProc[proc] = {name: pn};
+      try { store.set('tbm.customproc', S.customProc); } catch(e){}
+      RPK[proc] = makeRulePack(pn);
+    }
+  }
   if (proc && isProc(proc) && (!S.process || S.process.key !== proc || S.process.date !== todayKey())){
     S.process = {date: todayKey(), key: proc}; store.set('tbm.process', S.process); dirty = true;
     renderProcGrid(); renderProcTop(); renderChecklist(); renderRisk(); renderQuiz();
