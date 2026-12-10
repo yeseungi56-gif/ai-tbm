@@ -322,6 +322,11 @@ nav.tabs button.active{color:var(--fg);box-shadow:inset 0 4px 0 var(--y)}
   <!-- ========== TAB 1 ========== -->
   <section id="tab1" class="tab active">
     <div class="sec"><span class="num">1</span><h2>오늘 날씨 · 작업중지</h2></div>
+    <div class="card" id="siteCard">
+      <div class="card-h">🏗️ 현장명 <span style="font-weight:800;font-size:13px;color:var(--muted)">(안전서류 「현장명」에 그대로 들어갑니다)</span></div>
+      <input class="inp" id="siteTop" type="text" autocomplete="off" placeholder="예: 신안 ○○항 정비공사 현장" value="">
+      <p class="hint" style="margin:6px 0 0">현장명을 먼저 적고 아래에서 날씨·지역을 확인하세요.</p>
+    </div>
     <button class="btn btn-primary btn-xl" id="btnGeo">📍 내 위치로 오늘 날씨 · 작업중지 점검</button>
     <p class="hint">버튼을 누르면 위치를 확인해서 <b>오늘 작업 가능 여부</b>를 바로 알려드립니다.</p>
     <div class="card">
@@ -2471,6 +2476,7 @@ function renderQuiz(){
   var total = qc.total, correct = qc.correct;
   var pct = total ? Math.round(correct / total * 100) : 0;
   var html = '<div class="card"><div class="card-h">🧠 오늘 공정 안전퀴즈 · 정답 1개당 +10점</div>';
+  var qn = 0;                                  // 문제 번호(Q1, Q2, Q3 …)는 공정이 바뀌어도 이어진다
   html += '<div class="bar"><i style="width:' + pct + '%;background:var(--green)"></i></div>';
   html += '<div class="bar-lbl"><span>정답 ' + correct + ' / ' + total + '</span><span>' + pct + '%</span></div>';
   if (total && correct === total){
@@ -2481,14 +2487,16 @@ function renderQuiz(){
     var pk = packOf(k);
     html += '<div class="qgroup"><div class="qg-h">' + pk.emoji + ' ' + esc(pk.name) + ' 안전퀴즈</div>';
     (PROQ[k] || []).forEach(function(q, qi){
+      qn++;                                  // 문제 번호는 공정이 바뀌어도 Q1, Q2, Q3… 로 이어서 매긴다
       var pick = st.answers[q.id];
       var has = (typeof pick === 'number');
       var ok = has && pick === q.a;
       var wrong = has && !ok;
-      html += '<div class="q"><div class="q-t"><span class="q-n">Q' + (qi + 1) + '</span><span>' + esc(q.q) + '</span></div><div>';
+      html += '<div class="q"><div class="q-t"><span class="q-n">Q' + qn + '</span><span>' + esc(q.q) + '</span></div><div>';
       var order = seededOrder(q.c.length, hashStr(q.id));
-      order.forEach(function(ci){
-        var cls = '', mk = String(ci + 1);
+      order.forEach(function(ci, oi){
+        // 보기는 섞여도 번지 뱃지는 화면 순서대로 1, 2, 3, 4 (정답 판정은 원래 인덱스 ci 로)
+        var cls = '', mk = String(oi + 1);
         if (wrong && ci === pick){ cls = ' ng'; mk = '✕'; }
         if (ok && ci === q.a){ cls = ' ok'; mk = '✓'; }
         html += '<button class="choice' + cls + '" data-q="' + q.id + '" data-c="' + ci + '">' +
@@ -2806,6 +2814,33 @@ function hhmm(d){ return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 
 /* ---- 서류 편집 ---- */
 var docSaveTimer = null;
+/* 서류 한 칸을 고칩니다. 서류 편집(3 서명)과 1 날씨 탭 현장명이 같은 값을 봅니다. */
+function setDocField(k, v){
+  if (!S.doc || typeof S.doc !== 'object') S.doc = {};
+  S.doc[k] = v;
+  clearTimeout(docSaveTimer);
+  docSaveTimer = setTimeout(function(){
+    store.set('tbm.doc.' + todayKey(), S.doc);
+  }, 350);
+  /* 같은 칸을 쓰는 다른 입력란도 맞춰 줍니다 (지금 커서가 있는 칸은 건드리지 않음) */
+  $$('[data-doc="' + k + '"]').forEach(function(el){
+    if (el !== document.activeElement) el.value = v;
+  });
+  if (k === 'site'){
+    var t = $('#siteTop');
+    if (t && t !== document.activeElement) t.value = v;
+  }
+  renderDocPreview();
+}
+function renderSiteTop(){
+  var el = $('#siteTop');
+  if (!el) return;
+  if (el !== document.activeElement) el.value = docVal('site');
+  if (el.getAttribute('data-bound')) return;
+  el.setAttribute('data-bound', '1');
+  el.addEventListener('input', function(){ setDocField('site', el.value); });
+  el.addEventListener('change', function(){ setDocField('site', el.value); store.set('tbm.doc.' + todayKey(), S.doc); });
+}
 function docEditHtml(){
   function f(k, label, ph, area, rows){
     return '<label class="fl">' + label + '</label>' +
@@ -2831,12 +2866,7 @@ function bindDocEdit(){
   if (!box) return;
   $$('[data-doc]', box).forEach(function(el){
     el.addEventListener('input', function(){
-      S.doc[el.getAttribute('data-doc')] = el.value;
-      clearTimeout(docSaveTimer);
-      docSaveTimer = setTimeout(function(){
-        store.set('tbm.doc.' + todayKey(), S.doc);
-      }, 350);
-      renderDocPreview();
+      setDocField(el.getAttribute('data-doc'), el.value);
     });
     el.addEventListener('change', function(){
       store.set('tbm.doc.' + todayKey(), S.doc);
@@ -2872,6 +2902,7 @@ function renderDoc(){
     '<p class="hint">PDF·이미지는 저장 화면이 열리면 <b>공유하기</b> 또는 <b>파일로 저장</b>을 눌러 주세요. 아이폰에서는 공유 시트에서 「파일에 저장」·「사진에 저장」을 고르면 됩니다.</p>' +
     '</div>';
   bindDocEdit();
+  renderSiteTop();
 }
 
 /* ================= 문서 스캔 보정 (사진 → 흑백 스캔) ================= */
@@ -3302,32 +3333,38 @@ function deliverFile(blob, name, type, opt){
     var f = new File([blob], name, {type: type});
     canShare = !!(navigator.canShare && navigator.share && navigator.canShare({files: [f]}));
   } catch(e){}
-  // ① 바로 내려받기 시도 (컴퓨터·안드로이드에서는 이걸로 끝)
+  // ① 바로 내려받기 시도 — 컴퓨터·안드로이드에서는 이걸로 끝.
+  //    아이폰은 자동 내려받기가 미리보기/링크로 열려 공유 시트가 지저분해지므로 건너뛰고
+  //    아래 「공유하기(파일)」·「파일로 저장」버튼으로만 저장합니다.
   var auto = false;
-  try {
-    var a0 = document.createElement('a');
-    a0.href = url; a0.download = name; a0.rel = 'noopener';
-    a0.style.display = 'none';
-    document.body.appendChild(a0);
-    a0.click();
-    auto = true;
-    setTimeout(function(){ if (a0.parentNode) a0.parentNode.removeChild(a0); }, 6000);
-  } catch(e){}
-  // ② 아이폰: 실제로 누를 수 있는 버튼을 띄운다 (누를 때 공유 시트가 열림)
+  if (!isIOS()){
+    try {
+      var a0 = document.createElement('a');
+      a0.href = url; a0.download = name; a0.rel = 'noopener';
+      a0.style.display = 'none';
+      document.body.appendChild(a0);
+      a0.click();
+      auto = true;
+      setTimeout(function(){ if (a0.parentNode) a0.parentNode.removeChild(a0); }, 6000);
+    } catch(e){}
+  }
+  // ② 실제로 누를 수 있는 버튼을 띄운다 (누를 때 공유 시트가 열림)
   var body = '';
   if (opt.image){
     body += '<img src="' + (opt.imgSrc || url) + '" alt="안전서류 이미지" style="width:100%;border:1px solid #e2ded4;border-radius:10px;margin-bottom:10px">' +
       '<p class="hint" style="margin:0 0 10px">위 그림을 <b>길게 누르면</b> 「사진에 저장」이 나옵니다.</p>';
   }
   if (canShare){
-    body += '<button class="btn btn-primary" data-deliver="share" style="margin-top:4px">📤 공유하기 (파일에 저장 · 카톡 · 사진에 저장)</button>';
+    body += '<button class="btn btn-primary" data-deliver="share" style="margin-top:4px">📤 공유하기 (' +
+      (type === 'application/pdf' ? 'PDF 파일' : '이미지 파일') + ' 그대로 · 파일에 저장 · 카톡)</button>' +
+      '<p class="hint" style="margin:6px 0 0">공유 창에는 파일 하나만 뜹니다. 「옵션」에서 고를 것 없이 그대로 PDF로 저장·전송됩니다.</p>';
   }
   body += '<a class="btn' + (canShare ? ' btn-line' : ' btn-primary') + '" href="' + url + '" download="' + esc(name) + '" ' +
-    'style="display:block;text-align:center;text-decoration:none;margin-top:8px">📥 파일로 저장' +
-    (auto ? '' : '') + '</a>';
-  if (opt.pdfUrl){
+    'style="display:block;text-align:center;text-decoration:none;margin-top:8px">📥 파일로 저장</a>';
+  // 파일 공유를 못 쓰는 화면에서만 주소로 여는 길을 둡니다 (링크가 섞이지 않도록)
+  if (opt.pdfUrl && !canShare){
     body += '<a class="btn btn-sm btn-line" href="' + opt.pdfUrl + '" target="_blank" rel="noopener" ' +
-      'style="display:block;text-align:center;text-decoration:none;margin-top:8px">🔗 PDF 새 창에서 열기</a>';
+      'style="display:block;text-align:center;text-decoration:none;margin-top:8px">🔗 PDF 파일 열기</a>';
   }
   if (opt.pngUrl){
     body += '<a class="btn btn-sm btn-line" href="' + opt.pngUrl + '" target="_blank" rel="noopener" ' +
@@ -3347,11 +3384,21 @@ function deliverFile(blob, name, type, opt){
   return {url: url, shared: canShare};
 }
 
+function isIOS(){
+  var ua = navigator.userAgent || '';
+  if (/iPad|iPhone|iPod/.test(ua)) return true;
+  return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;  // 아이패드(데스크톱 모드)
+}
+
+/* 파일 하나만 공유합니다.
+   title·text·url 을 함께 넣으면 아이폰이 '문서 + 링크'로 인식해서
+   공유 시트에 "1개의 문서 및 1개의 링크"가 뜨고 「옵션 > 다음으로 보내기(자동/PDF)」를
+   매번 골라야 합니다. files 만 넘기면 순수 PDF 파일 하나로 바로 저장·전송됩니다. */
 function shareFile(blob, name, type){
   try {
     var f = new File([blob], name, {type: type});
     if (navigator.canShare && navigator.canShare({files: [f]}) && navigator.share){
-      navigator.share({files: [f], title: name}).catch(function(){});
+      navigator.share({files: [f]}).catch(function(){});
       return true;
     }
   } catch(e){}
@@ -4231,6 +4278,7 @@ function boot(){
   try { maybeRefreshWx(); } catch(e){}
   if (S.docDate && S.docDate !== todayKey()){ S.doc = {}; S.docOpen = false; }
   S.docDate = todayKey();
+  renderSiteTop();
 
   var tab = '1';
   try { tab = sessionStorage.getItem('tbm.tab') || '1'; } catch(e){}
