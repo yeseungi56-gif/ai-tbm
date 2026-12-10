@@ -4010,7 +4010,7 @@ function docFormLayout(spec, imgs){
   });
 
   /* A4 한 장에 꽉 차게 행 높이를 고르게 늘립니다 (공식 양식과 같은 비율) */
-  var targetH = 1754 - 110;
+  var targetH = 1560;   /* A4 한 장(1787px) 안에 제목·여백까지 들어가게 */
   var sumH = rowH.reduce(function(a, b){ return a + b; }, 0);
   if (sumH > 0 && sumH < targetH){
     var extra = (targetH - sumH) / rowH.length;
