@@ -4943,7 +4943,7 @@ function adoptSite(code, sc){
   renderProcGrid(); renderProcTop(); renderChecklist(); renderRisk(); renderQuiz();
   renderLogs(); renderReports(); renderRank(); renderDoc(); renderHQEntry();
   /* 그 현장에 저장된 지역의 오늘 날씨가 아직 없으면 바로 자동 조회 */
-  if (S.city) setTimeout(function(){ autoWxForCity(S.city); }, 0);
+  if (S.city){ regionFold(true); setTimeout(function(){ autoWxForCity(S.city); }, 0); }
   syncStart();
 }
 function joinSite(code, quiet){
