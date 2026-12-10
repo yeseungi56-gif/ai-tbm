@@ -791,6 +791,11 @@ if (!S.customProc || typeof S.customProc !== 'object') S.customProc = {};
 if (!S.doc || typeof S.doc !== 'object') S.doc = {};
 if (!Array.isArray(S.logs)) S.logs = [];
 if (!Array.isArray(S.reports)) S.reports = [];
+/* 예전 '샘플 공정표 불러오기'로 저장된 데모 공정표는 이 폰에 남기지 않습니다 */
+if (S.schedule && S.schedule.fname === '샘플 공정표'){
+  S.schedule = null; S.schedImg = null;
+  try { localStorage.removeItem('tbm.schedule'); localStorage.removeItem('tbm.schedimg'); } catch(e){}
+}
 
 var pendingPhoto = null;
 var sigDirty = false;
