@@ -111,6 +111,14 @@ textarea.inp{min-height:110px;line-height:1.45;resize:vertical}
 .city{min-height:52px;font-size:16px;font-weight:900;border-radius:12px;border:2px solid var(--line);
   background:var(--bg);color:var(--fg);cursor:pointer;padding:6px 4px;letter-spacing:-.03em}
 .city.on{background:var(--y);border-color:#111;color:#141414}
+/* 새 현장 만들기 모달의 지역 선택기 */
+.rp-sel{display:flex;align-items:center;gap:8px;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:9px 12px;margin:0 0 8px}
+.rp-sel .rp-l{font-size:12px;font-weight:900;color:var(--muted);flex:0 0 auto;letter-spacing:-.02em}
+.rp-sel b{font-size:17px;font-weight:900;letter-spacing:-.03em;flex:1;min-width:0;text-align:right}
+.rp-box{border:2px solid var(--line);border-radius:14px;padding:2px 10px 10px;background:var(--card)}
+.rp-box .inp{margin-top:8px}
+.rp-box .empty{font-size:14px;font-weight:800;color:var(--muted);text-align:center}
+#nsGrid{max-height:252px;overflow:auto;-webkit-overflow-scrolling:touch;padding-right:2px}
 .verdict{border-radius:20px;padding:16px 14px;border:3px solid;text-align:center;margin:12px 0}
 .verdict .v-emoji{font-size:44px;line-height:1}
 .verdict .v-title{font-size:30px;font-weight:900;letter-spacing:-.04em;margin-top:2px}
@@ -396,11 +404,14 @@ nav.tabs button.active{color:var(--fg);box-shadow:inset 0 4px 0 var(--y)}
     <button class="btn btn-primary btn-xl" id="btnGeo">📍 내 위치로 오늘 날씨 · 작업중지 점검</button>
     <p class="hint">버튼을 누르면 위치를 확인해서 <b>오늘 작업 가능 여부</b>를 바로 알려드립니다.</p>
     <div class="card">
-      <div class="card-h">GPS가 안 되면 지역을 고르세요 <span id="cityCount" style="font-weight:800;font-size:13px;color:var(--muted)">17개 시·도 · 229곳</span></div>
-      <input class="inp" id="citySearch" type="search" inputmode="search" autocomplete="off" placeholder="🔍 시·군·구 이름으로 바로 찾기 (예: 신안, 강남, 기장, 목포)">
-      <div class="sido-row" id="sidoRow"></div>
-      <div class="city-note" id="cityNote"></div>
-      <div class="city-grid" id="cityGrid"></div>
+      <div class="card-h" data-act="region-toggle" style="display:flex;align-items:center;gap:6px;cursor:pointer"><span style="flex:1;min-width:0">🗺️ 다른 지역으로 변경 <span id="regionCur" style="font-weight:800;font-size:13px;color:var(--muted)"></span></span><span id="regionArrow" style="font-weight:900">▾</span></div>
+      <div id="regionBody" hidden>
+        <p class="hint" style="margin:0 0 8px">GPS가 안 되면 여기서 지역을 고르세요. 고른 지역의 <b>오늘 날씨·작업중지 판정</b>이 바로 나옵니다. <span style="opacity:.8">(17개 시·도 · 229곳)</span></p>
+        <input class="inp" id="citySearch" type="search" inputmode="search" autocomplete="off" placeholder="🔍 시·군·구 이름으로 바로 찾기 (예: 신안, 강남, 기장, 목포)">
+        <div class="sido-row" id="sidoRow"></div>
+        <div class="city-note" id="cityNote"></div>
+        <div class="city-grid" id="cityGrid"></div>
+      </div>
     </div>
     <div id="wx"></div>
     <p class="foot">※ 이 앱은 참고용입니다. 최종 작업중지 결정은 현장 안전관리자와 사업장 안전기준에 따르세요.</p>
@@ -829,6 +840,23 @@ function maybeRefreshWx(){
   if (!stale) return;
   measureWx(w.lat, w.lon, w.label || '', w.cityKey || null, true);
 }
+
+/* ---- 지역 → 자동 날씨 조회 (현장 만들기·코드로 입장) ---- */
+var WX_TRY = {};
+function wxFresh(cityKey){
+  return !!(wxOk() && S.weather.date === todayKey() && (!cityKey || S.weather.cityKey === cityKey));
+}
+/* 그 지역 날씨가 없으면 조용히 조회합니다(같은 지역은 5분에 한 번만 시도) */
+function autoWxForCity(cityKey, force){
+  var c = cityOf(cityKey);
+  if (!c) return false;
+  if (!force && wxFresh(c.k)) return false;
+  var now = Date.now();
+  if (!force && now - (WX_TRY[c.k] || 0) < 5 * 60 * 1000) return false;
+  WX_TRY[c.k] = now;
+  measureWx(c.lat, c.lon, c.name, c.k, true);
+  return true;
+}
 $('#btnGeo').addEventListener('click', function(){
   if (!navigator.geolocation){ toast('이 기기에서는 위치를 쓸 수 없습니다. 아래에서 지역을 골라 주세요.'); return; }
   var btn = $('#btnGeo');
@@ -963,6 +991,18 @@ function cityQuery(){
   var el = $('#citySearch');
   return el ? String(el.value || '').trim() : '';
 }
+/* 「지역 바꾸기」 카드를 접고 펼칩니다 (기본은 현장 지역이 정해져 있으면 접힘) */
+function regionFold(fold){
+  var body = $('#regionBody'), ar = $('#regionArrow');
+  if (!body) return;
+  body.hidden = !!fold;
+  if (ar) ar.textContent = fold ? '▾' : '▴';
+  try { sessionStorage.setItem('tbm.regionfold', fold ? '1' : '0'); } catch(e){}
+}
+function toggleRegion(){
+  var b = $('#regionBody');
+  if (b) regionFold(!b.hidden);
+}
 function cityList(){
   var q = cityQuery();
   if (q){
@@ -990,6 +1030,8 @@ function renderCities(){
   var list = cityList();
   var note = $('#cityNote');
   var cur = (S.weather && S.weather.cityKey) || S.city;
+  var rc = $('#regionCur'), cc = cityOf(cur);
+  if (rc) rc.textContent = cc ? '· ' + cc.name + ' 날씨 표시 중' : '· 아직 고르지 않음';
   if (q){
     if (note) note.innerHTML = '🔍 「' + esc(q) + '」 검색 결과 <b>' + list.length + '곳</b>' + (list.length >= 60 ? ' (앞 60곳)' : '');
     if (!list.length){
@@ -4491,6 +4533,7 @@ document.addEventListener('click', function(e){
   if (act === 'docedit'){ toggleDocEdit(); return; }
 
   /* 현장 실시간 공유 */
+  if (act === 'region-toggle'){ toggleRegion(); return; }
   if (act === 'site-new'){ newSiteSheet(); return; }
   if (act === 'site-join'){ joinSiteSheet(); return; }
   if (act === 'site-leave'){ leaveSiteSheet(); return; }
@@ -4532,6 +4575,7 @@ document.addEventListener('click', function(e){
       S.sido = c.short;
       store.set('tbm.sido', c.short);
       measureWx(c.lat, c.lon, c.name, c.k);
+      regionFold(true);            /* 고르면 지역 목록을 접고 날씨 카드를 보여 줍니다 */
     }
     return;
   }
@@ -4898,6 +4942,8 @@ function adoptSite(code, sc){
   renderSiteTop(); renderCities(); renderWx(); renderHeader();
   renderProcGrid(); renderProcTop(); renderChecklist(); renderRisk(); renderQuiz();
   renderLogs(); renderReports(); renderRank(); renderDoc(); renderHQEntry();
+  /* 그 현장에 저장된 지역의 오늘 날씨가 아직 없으면 바로 자동 조회 */
+  if (S.city) setTimeout(function(){ autoWxForCity(S.city); }, 0);
   syncStart();
 }
 function joinSite(code, quiet){
@@ -4922,18 +4968,28 @@ function joinSite(code, quiet){
     return false;
   });
 }
-function newSite(name){
+function newSite(name, cityKey){
   var code = makeSiteCode();
+  var c = cityOf(cityKey);
   S.doc.site = name; store.set('tbm.doc.' + todayKey(), S.doc);
   S.siteName = name; store.set('tbm.site.name', name);
   S.siteCode = code; store.set('tbm.site.code', code);
+  /* 모달에서 고른 지역으로 바꿉니다. 다른 지역이면 예전 지역 날씨를 지우고 새로 조회합니다. */
+  if (c){
+    S.city = c.k; store.set('tbm.city', c.k);
+    S.sido = c.short; store.set('tbm.sido', c.short);
+    if (!wxFresh(c.k)){ S.weather = null; store.set('tbm.weather', null); }
+  }
+  /* 현장명·지역을 화면(입력란·서류 미리보기·날씨 카드)에 바로 반영 */
+  renderSiteTop(); renderHeader(); renderSchedule(); renderCities(); renderWx(); renderDoc();
   return fsApi({op: 'patch', path: 'sites/' + code, fields: siteFields()}).then(function(){
-    adoptSite(code, siteFields());
+    adoptSite(code, siteFields());      /* adoptSite 안에서 그 지역 날씨를 새로 조회합니다 */
     toast('현장 코드 ' + code + ' 가 만들어졌습니다', 'ok');
     return true;
   }).catch(function(e){
     SYNC.err = String((e && e.message) || e); paintSync();
     toast('현장을 만들지 못했습니다 (인터넷 확인)');
+    if (c) autoWxForCity(c.k, true);     /* 현장 저장은 실패해도 이 폰 날씨는 조회 */
     return false;
   });
 }
@@ -5019,6 +5075,8 @@ function applyRemoteSite(sc){
   }
   if (dirty){
     renderSiteTop(); renderCities(); renderWx(); renderHeader(); renderSchedule();
+    /* 현장 지역이 바뀌었는데 이 폰에 그 지역 날씨가 없으면 자동 조회 */
+    if (S.city) autoWxForCity(S.city);
     /* 서류를 편집하는 중이면 입력칸을 지우지 않도록 미리보기만 나중에 갱신 */
     var ae = document.activeElement;
     if (!(ae && ae.closest && ae.closest('#docEdit, #docPrev'))) renderDoc();
@@ -5068,20 +5126,93 @@ function renderSiteSync(){
 }
 
 /* ---- 현장 만들기 / 입장 화면 ---- */
+/* ---- 새 현장 모달 안의 지역 선택기 (17개 시·도 × 229개 시·군·구 + 빠른 검색) ---- */
+var NP = {sido: '서울', q: '', city: ''};
+function npStart(){
+  var c = cityOf(S.city);
+  NP.sido = (c && c.short) || S.sido || '서울';
+  NP.q = '';
+  NP.city = c ? c.k : '';          /* 지금 지역을 기본값으로 미리 골라 둡니다 */
+}
+function npList(){
+  var q = String(NP.q || '').replace(/\s+/g, '').toLowerCase();
+  if (q){
+    return FLAT.filter(function(c){
+      return (c.name + c.sido + c.sigungu).replace(/\s+/g, '').toLowerCase().indexOf(q) >= 0;
+    }).slice(0, 80);
+  }
+  return FLAT.filter(function(c){ return c.short === NP.sido; });
+}
+function npPaint(){
+  var cur = cityOf(NP.city), q = NP.q || '', list = npList();
+  var sel = $('#nsSel');
+  if (sel) sel.innerHTML = cur ? esc(cur.name) : '<span style="color:var(--muted);font-weight:800">아직 고르지 않음 — 아래에서 골라 주세요</span>';
+  var sb = $('#nsSido');
+  if (sb) sb.innerHTML = SIDO.map(function(d){
+    return '<button class="sido' + (!q && d.short === NP.sido ? ' on' : '') + '" data-np-sido="' + esc(d.short) + '">' +
+      esc(d.short) + '<small>' + d.n + '곳</small></button>';
+  }).join('');
+  var note = $('#nsNote');
+  if (note){
+    if (q) note.innerHTML = '🔍 「' + esc(q) + '」 검색 결과 <b>' + list.length + '곳</b>' + (list.length >= 80 ? ' (앞 80곳)' : '');
+    else {
+      var d2 = SIDO.filter(function(x){ return x.short === NP.sido; })[0] || SIDO[0];
+      note.innerHTML = '🏙 <b>' + esc(d2.name) + '</b> · 시·군·구 ' + d2.n + '곳 <span style="opacity:.7">(위 줄을 옆으로 넘겨 시·도 변경)</span>';
+    }
+  }
+  var g = $('#nsGrid');
+  if (g){
+    if (!list.length){
+      g.innerHTML = '<div class="empty" style="grid-column:1/-1;padding:14px 4px">검색 결과가 없습니다.<br>시·군·구 이름을 두 글자 이상 적어 주세요.</div>';
+    } else {
+      g.innerHTML = list.map(function(c){
+        return '<button class="city' + (NP.city === c.k ? ' on' : '') + '" data-np-city="' + esc(c.k) + '">' + esc(c.sigungu) +
+          (q ? '<small>' + esc(c.short) + '</small>' : '') + '</button>';
+      }).join('');
+    }
+  }
+}
 function newSiteSheet(){
+  npStart();
   var w = openSheet('새 현장 만들기', '' +
     '<p class="hint" style="margin:0 0 8px">현장 이름을 적으면 <b>현장 코드</b>가 만들어집니다. 근로자는 그 코드(또는 링크)로 들어옵니다.</p>' +
     '<label class="fl" for="nsName">현장명</label>' +
     '<input class="inp" id="nsName" placeholder="예: 신안 ○○항 정비공사" value="' + esc(docVal('site')) + '">' +
-    '<label class="fl">지역</label>' +
-    '<div class="hint" style="margin:0 0 4px">' + esc(regionText()) + '</div>' +
+    '<label class="fl">지역 <span style="font-weight:800;font-size:13px;color:var(--muted)">— 만들면 이 지역 날씨를 바로 조회합니다</span></label>' +
+    '<div class="rp-sel"><span class="rp-l">고른 지역</span><b id="nsSel"></b></div>' +
+    '<div class="rp-box">' +
+      '<input class="inp" id="nsSearch" type="search" inputmode="search" autocomplete="off" placeholder="🔍 빠른 지역 검색 (예: 신안, 강남, 기장, 목포)">' +
+      '<div class="sido-row" id="nsSido"></div>' +
+      '<div class="city-note" id="nsNote"></div>' +
+      '<div class="city-grid" id="nsGrid"></div>' +
+    '</div>' +
     '<button class="btn btn-primary btn-xl" id="nsGo" style="margin-top:14px">🏗️ 이 현장 만들기</button>');
+  npPaint();
+  var se = $('#nsSearch', w);
+  if (se){
+    se.addEventListener('input', function(){ NP.q = se.value; npPaint(); });
+    se.addEventListener('search', function(){ NP.q = se.value; npPaint(); });
+  }
+  w.addEventListener('click', function(e){
+    var t = e.target.closest ? e.target.closest('[data-np-sido],[data-np-city]') : null;
+    if (!t) return;
+    var sd = t.getAttribute('data-np-sido');
+    if (sd){
+      NP.sido = sd; NP.q = '';
+      var s2 = $('#nsSearch', w); if (s2) s2.value = '';
+      npPaint();
+      return;
+    }
+    var ck = t.getAttribute('data-np-city');
+    if (ck && cityOf(ck)){ NP.city = ck; npPaint(); }
+  });
   var go = $('#nsGo', w);
   if (go) go.addEventListener('click', function(){
     var name = $('#nsName', w).value.trim();
-    if (!name){ toast('현장명을 적어 주세요'); return; }
+    if (!name){ toast('현장명을 적어 주세요'); var ni = $('#nsName', w); if (ni) ni.focus(); return; }
+    if (!cityOf(NP.city)){ toast('지역을 골라 주세요'); var pk = $('.rp-box', w); if (pk) pk.scrollIntoView({behavior:'smooth', block:'center'}); return; }
     closeSheet();
-    newSite(name);
+    newSite(name, NP.city);
   });
 }
 function joinSiteSheet(){
@@ -5561,6 +5692,10 @@ function boot(){
   if (!SIDO.some(function(d){ return d.short === S.sido; })) S.sido = '서울';
   renderHeader();
   renderCities();
+  /* 현장 지역이 이미 정해져 있으면 지역 목록은 접어 두고, 없으면 펼쳐 둡니다 */
+  var rf = null;
+  try { rf = sessionStorage.getItem('tbm.regionfold'); } catch(e){}
+  regionFold(rf === null ? !!cityOf(S.city) : rf === '1');
   renderWx();
   renderDoc();
   renderSchedule();
