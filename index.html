@@ -167,6 +167,9 @@ textarea.inp{min-height:110px;line-height:1.45;resize:vertical}
 .proc.on{background:var(--y);border-color:#111;color:#141414}
 .proc small{display:block;font-size:12px;font-weight:800;color:var(--muted);margin-top:2px}
 .proc.on small{color:#3a3200}
+.procinp{display:flex;gap:8px;align-items:stretch;margin:0 0 10px}
+.procinp .inp{flex:1;min-width:0;min-height:52px;margin:0;font-size:15.5px;font-weight:800}
+.procinp .btn{flex:0 0 auto;margin:0;min-width:78px}
 .todayjob{border:2px solid var(--y);background:var(--card);border-radius:14px;padding:12px;margin:8px 0}
 .todayjob .tj-h{font-size:13px;font-weight:900;color:var(--amber);letter-spacing:.02em}
 .todayjob .tj-t{font-size:20px;font-weight:900;letter-spacing:-.03em;margin-top:2px}
@@ -186,6 +189,7 @@ details.paste[open]>summary::before{content:"▾ "}
 .chk-txt{flex:1;min-width:0}
 .chk-h{font-size:16.5px;font-weight:800;line-height:1.35;letter-spacing:-.02em}
 .chk-a{font-size:14.5px;color:var(--muted);font-weight:700;line-height:1.4;margin-top:3px}
+.chk-art{font-size:12.5px;color:var(--green);font-weight:900;line-height:1.35;margin-top:4px;letter-spacing:-.01em}
 .chk{flex:0 0 auto;min-width:92px;min-height:54px;border-radius:13px;border:2px solid var(--line);background:var(--bg);
   color:var(--muted);font-size:15px;font-weight:900;cursor:pointer;padding:6px;letter-spacing:-.03em}
 .chk.on{background:var(--green);border-color:var(--green);color:#fff}
@@ -448,7 +452,7 @@ nav.tabs button.active{color:var(--fg);box-shadow:inset 0 4px 0 var(--y)}
         <button type="button" class="pickmode-btn" id="pickModeGrid" data-act="pickmode" data-v="grid" aria-pressed="false">
           <span class="pm-ico">👆</span>
           <span class="pm-t">공정 바로<br>고르기</span>
-          <span class="pm-s">간편 공정 메뉴</span>
+          <span class="pm-s">메뉴 · 직접 입력</span>
         </button>
       </div>
       <div id="schedStatus"></div>
@@ -469,6 +473,11 @@ nav.tabs button.active{color:var(--fg);box-shadow:inset 0 4px 0 var(--y)}
 
       <div class="pick-panel" id="procGridPanel" hidden>
         <div class="card-h" style="margin:0 0 8px">👆 간편 공정 메뉴에서 바로 고르기</div>
+        <div class="procinp">
+          <input class="inp" id="procInput" type="text" autocomplete="off" enterkeyhint="go"
+            placeholder="✍️ 오늘 공정 직접 입력 (예: 저면 / 필터 메트 포설, 방파제 TTP 거치)">
+          <button class="btn btn-sm btn-dark" data-act="procapply">적용</button>
+        </div>
         <div class="proc-grid" id="procGrid"></div>
       </div>
     </div>
@@ -768,6 +777,385 @@ var PROQ = {
 var PROC_TIPS = {};
 PROC_ORDER.forEach(function(k){ PROC_TIPS[k] = PACKS[k].tip; });
 
+/* ================= 산업안전보건기준에 관한 규칙 연동 엔진 =================
+   「산업안전보건기준에 관한 규칙」(고용노동부령, 약칭 안전보건규칙)의 조문을
+   공정 낱말과 연결합니다. 조항 번호와 제목은 국가법령정보센터 현행 조문
+   (2025.9.1. 공포 · 2026.3.2. 시행)으로 확인한 것입니다.
+   사전에 없는 공정 이름을 직접 입력해도 낱말을 보고 관련 조항 묶음을 골라
+   조항 근거가 붙은 위험요인·개선대책과 안전 퀴즈를 만듭니다. */
+var SBR_TITLE = {
+  '31': '보호구의 제한적 사용', '32': '보호구의 지급 등', '33': '보호구의 관리', '34': '전용 보호구 등',
+  '35': '관리감독자의 유해·위험 방지 업무 등', '38': '사전조사 및 작업계획서의 작성 등',
+  '42': '추락의 방지', '43': '개구부 등의 방호 조치', '44': '안전대의 부착설비 등',
+  '56': '작업발판의 구조', '57': '비계 등의 조립·해체 및 변경', '58': '비계의 점검 및 보수',
+  '132': '양중기', '133': '정격하중 등의 표시', '135': '과부하의 제한 등',
+  '143': '폭풍 등으로 인한 이상 유무 점검', '146': '크레인 작업 시의 조치',
+  '163': '와이어로프 등 달기구의 안전계수', '164': '고리걸이 훅 등의 안전계수',
+  '230': '폭발위험이 있는 장소의 설정 및 관리', '241': '화재위험작업 시의 준수사항',
+  '301': '전기 기계·기구 등의 충전부 방호', '302': '전기 기계·기구의 접지',
+  '304': '누전차단기에 의한 감전방지', '313': '배선 등의 절연피복 등',
+  '319': '정전전로에서의 전기작업', '323': '절연용 보호구 등의 사용',
+  '325': '정전기로 인한 화재 폭발 등 방지',
+  '328': '재료(거푸집·동바리)', '330': '거푸집 및 동바리의 구조', '331': '조립도',
+  '332': '동바리 조립 시의 안전조치', '333': '조립·해체 등 작업 시의 준수사항', '334': '콘크리트의 타설작업',
+  '338': '굴착작업 사전조사 등', '339': '굴착면의 붕괴 등에 의한 위험방지', '340': '굴착작업 시 위험방지',
+  '341': '매설물 등 파손에 의한 위험방지', '342': '굴착기계등에 의한 위험방지', '344': '굴착기계등의 유도',
+  '346': '조립도(흙막이지보공)', '347': '붕괴 등의 위험 방지', '348': '발파의 작업기준', '349': '작업중지 및 피난',
+  '384': '해체작업 시 준수사항',
+  '429': '국소배기장치의 성능', '430': '전체환기장치의 성능 등',
+  '522': '잠수작업의 정의', '618': '밀폐공간의 정의', '619': '밀폐공간 작업 프로그램의 수립·시행', '620': '환기 등'
+};
+function sbrArt(n){ return '제' + n + '조'; }
+function sbrFull(n){ return '산업안전보건규칙 ' + sbrArt(n); }
+function sbrTitleOf(n){ return SBR_TITLE[String(n)] || ''; }
+function sbrBadge(n){
+  if (!n) return '';
+  var t = sbrTitleOf(n);
+  return '⚖️ ' + sbrFull(n) + (t ? '(' + t + ')' : '');
+}
+function sbrLine(n){
+  if (!n) return '';
+  var t = sbrTitleOf(n);
+  return sbrFull(n) + (t ? '(' + t + ')' : '');
+}
+/* 위험성평가표에서 읽은 항목에도 규칙 근거를 보강합니다 (읽은 내용은 그대로 보존) */
+function riskItemArt(it){
+  if (!it) return '';
+  if (it.art) return it.art;
+  var d = ruleDomains(String(it.h || '') + ' ' + String(it.a || ''));
+  if (!d.length) return '';
+  var first = d[0].items && d[0].items[0];
+  return first ? (first.art || '') : '';
+}
+
+/* 공정 낱말 → 조항 묶음. 앞쪽 묶음이 더 좁고 특수한 공정입니다. */
+var RULE_DOMAINS = [
+  { k: 'marine', name: '해상 · 항만 · 수중작업', emoji: '🌊',
+    kw: /방파제|테트라포드|TTP|ttp|저면|필터매트|필터 메트|사석|준설|케이슨|바지선|부선|해상|수중|잠수|항만|어항|부두|계선|수상|조류|파고|호안|매립|갯벌|수면/,
+    tip: '수상·수중 작업은 구명조끼와 구명부환, 2인 1조를 기본으로 하고 기상·파고 확인 후 시작',
+    items: [
+      { h: '수상 작업 중 추락·익사', a: '구명조끼 착용과 구명부환·수상구조선 배치, 2인 1조로 작업하고 이동 통로 난간 확인', art: '42' },
+      { h: '중량물(TTP·케이슨·사석) 인양·거치 중 낙하', a: '정격하중·줄걸이 점검, 거치 구간 출입금지와 단일 신호수 운용', art: '146' },
+      { h: '잠수작업 감압·통신 소홀', a: '잠수 계획과 감압 절차 준수, 수상과 연락 유지·2인 1조 입수', art: '522' },
+      { h: '파고·조류·기상 악화 시 작업 강행', a: '작업 전 기상·파고 확인과 중지 기준 설정, 기준 초과 시 작업중지', art: '38' },
+      { h: '사석·필터매트 포설 구간 장비·중량물 협착', a: '장비 유도자 배치와 작업반경 통제, 투하 지점 확인 후 신호', art: '344' },
+      { h: '해상 작업발판·통로 미끄럼·난간 없음', a: '작업발판 고정과 미끄럼 방지, 안전난간·구명줄 설치', art: '43' }
+    ],
+    wrong: [
+      '구명조끼는 물에 빠진 뒤에 입어도 늦지 않는다',
+      '파고가 높아도 장비가 크면 그대로 거치한다',
+      '잠수사 혼자 입수해 빠르게 작업을 끝낸다',
+      '거치 구간에도 신호를 줄이기 위해 근로자가 붙어서 유도한다'
+    ] },
+  { k: 'confined', name: '밀폐공간 · 질식', emoji: '🕳️',
+    kw: /밀폐|탱크|맨홀|관로|암거|피트|산소결핍|질식|유해가스|황화수소|일산화탄소/,
+    tip: '밀폐공간은 산소농도 18~23.5% 확인·환기 후 입장, 외부 감시인 상시 배치',
+    items: [
+      { h: '밀폐공간 산소결핍·유해가스', a: '적정공기(산소 18~23.5%, 이산화탄소 1.5% 미만, 일산화탄소 30ppm 미만, 황화수소 10ppm 미만) 확인 후 입장', art: '618' },
+      { h: '환기 없이 밀폐공간 입장', a: '작업 전·중 환기와 가스 농도 측정, 기준 초과 시 즉시 대피', art: '620' },
+      { h: '외부 감시인 없이 작업', a: '감시인을 상시 배치하고 연락·구조 신호를 정한 뒤 입장', art: '619' },
+      { h: '탱크·맨홀 작업 시 호흡보호구 미지급', a: '공기호흡기·송기마스크와 구명줄·삼각대 준비', art: '619' },
+      { h: '밀폐공간 작업 프로그램 미수립', a: '작업 프로그램 수립·교육과 허가 절차 운영', art: '619' }
+    ],
+    wrong: [
+      '산소농도는 들어간 뒤에 측정해도 된다',
+      '환기는 냄새가 나면 그때 켠다',
+      '감시인은 작업이 끝날 때만 부르면 된다',
+      '구명줄은 작업자가 직접 매고 혼자 입장한다'
+    ] },
+  { k: 'lifting', name: '양중 · 크레인 · 인양', emoji: '🏗️',
+    kw: /크레인|양중|인양|줄걸이|슬링|와이어|호이스트|리프트|중량물|거치|하역|상차|하차|달기|인상/,
+    tip: '양중 전 정격하중·슬링 점검, 하부 출입통제와 단일 신호수 운용',
+    items: [
+      { h: '정격하중 초과 인양', a: '정격하중 표시를 확인하고 초과 인양 금지, 과부하 방지장치 작동 확인', art: '135' },
+      { h: '와이어로프·슬링 파손으로 인양물 낙하', a: '사용 전 점검 후 안전계수·폐기기준 초과품 교체, 정격하중 이하만 양중', art: '163' },
+      { h: '인양물 결속 불량·하부 출입', a: '결속 상태 2회 확인, 하부 출입금지선과 유도 로프 사용', art: '146' },
+      { h: '신호 불일치·오조작', a: '단일 신호수를 지정하고 무전 채널 통일, 지정 수신호만 사용', art: '146' },
+      { h: '폭풍·강풍 뒤 양중기 이상', a: '폭풍 후 크레인·와이어 점검, 풍속 기준 이상이면 양중 중지', art: '143' },
+      { h: '양중기 작업계획서·사전조사 없음', a: '작업계획서 작성과 근로자 교육 후 양중, 작업반경 통제', art: '38' }
+    ],
+    wrong: [
+      '가벼워 보이면 정격하중을 넘겨도 된다',
+      '신호는 여러 명이 동시에 해도 운전원이 판단하면 된다',
+      '인양물 아래를 빠르게 지나가면 괜찮다',
+      '슬링은 끊어질 때까지 쓰고 교체한다'
+    ] },
+  { k: 'rc', name: '철근 · 콘크리트 · 거푸집', emoji: '🧱',
+    kw: /철근|콘크리트|타설|거푸집|동바리|펌프카|형틀|타설|배근|슬래브|기둥치기|양생|콘크리트 타설/,
+    tip: '거푸집·동바리는 조립도대로 세우고 타설 중 침하·변형을 계속 확인',
+    items: [
+      { h: '동바리 침하·변형으로 거푸집 붕괴', a: '조립도에 따라 동바리를 설치하고 침하·변형 확인, 이상 시 보강', art: '332' },
+      { h: '거푸집·동바리 조립도 없이 시공', a: '구조검토를 반영한 조립도 작성·준수와 조립 상태 점검', art: '331' },
+      { h: '콘크리트 타설 중 편하중·붕괴', a: '타설 순서와 높이를 지키고 이상 시 타설 중지·대피', art: '334' },
+      { h: '거푸집 해체 순서 미준수·출입', a: '조립·해체 순서를 지키고 해체 구간 출입통제', art: '333' },
+      { h: '철근 돌출부 찔림·걸림', a: '철근 끝 캡(덮개) 설치와 통로 확보, 작업복·장갑 착용', art: '333' }
+    ],
+    wrong: [
+      '동바리는 감으로 세워도 콘크리트가 굳으면 괜찮다',
+      '타설은 한 곳에 몰아서 빨리 끝낸다',
+      '거푸집은 위에서부터 아무 순서로 떼어 낸다',
+      '철근 끝은 위험하지 않으니 캡을 씌우지 않는다'
+    ] },
+  { k: 'dismantle', name: '해체 · 철거', emoji: '🧨',
+    kw: /해체|철거|깨기|발파|붕괴|구조물 철거|해체계획/,
+    tip: '해체는 해체계획서·구조검토 순서대로, 작업반경 출입금지와 비산 방호를 먼저',
+    items: [
+      { h: '해체 순서 미준수로 구조물 붕괴', a: '해체계획서·구조검토대로 해체하고 작업반경 내 출입 금지', art: '384' },
+      { h: '파편 비산·낙하물', a: '넘어지는 위치·비산거리를 고려해 반경 확인 후 작업, 방호 조치', art: '384' },
+      { h: '발파 작업 기준 미준수', a: '발파 작업기준 준수, 신호·작업중지·피난 절차 운영', art: '348' },
+      { h: '해체 구간 상부 잔재 낙하', a: '상부 잔재를 먼저 제거하고 낙하 방지 조치 후 작업', art: '43' }
+    ],
+    wrong: [
+      '해체는 위에서부터가 아니라 편한 곳부터 뜯어낸다',
+      '파편이 날아가도 반경 밖이면 그대로 작업한다',
+      '발파 신호는 작업자가 알아서 판단한다',
+      '상부 잔재는 해체가 끝난 뒤에 치운다'
+    ] },
+  { k: 'fall', name: '추락 · 비계 · 고소작업', emoji: '🪜',
+    kw: /비계|고소|외벽|달비계|작업대|작업발판|발판|사다리|지붕|개구부|난간|안전대|하네스|추락|고층|외줄|말비계|시스템비계|상부/,
+    tip: '2m 이상 고소작업은 작업발판·난간과 안전대 걸이 지점(어깨 위)을 확인하고 2인 1조로 작업',
+    items: [
+      { h: '작업발판 폭·틈 불량, 안전난간 파손 상태로 작업', a: '작업발판 폭 40cm 이상·틈 3cm 이하와 안전난간(상부 0.9m) 확인 후 보수하고 작업', art: '56' },
+      { h: '2m 이상 고소작업에서 안전대 미착용·걸이 없음', a: '안전대를 착용하고 어깨 위 부착설비에 걸이, 이동 중에도 해제 금지', art: '44' },
+      { h: '개구부·통로 끝에 난간·덮개 없음', a: '안전난간·덮개(뒤집히지 않게 고정)·수직형 추락방망 설치, 개구부 표시', art: '43' },
+      { h: '공구·자재 낙하로 하부 작업자 부상', a: '공구 끈·자재 결속, 하부 출입통제선과 낙하물 방지망 설치', art: '42' },
+      { h: '강풍·폭풍 뒤 비계 흔들림·파손', a: '풍속 기준에 따라 작업을 멈추고 벽이음·교차부·발판 고정 상태 점검·보수', art: '58' },
+      { h: '이동식 사다리 전도·최상부 발판 작업', a: '평탄한 바닥에 아웃트리거·고정 조치, 3.5m 이하에서만 작업, 최상부 발판 사용 금지', art: '42' }
+    ],
+    wrong: [
+      '난간을 잠시 떼고 작업한 뒤 마지막에 다시 붙인다',
+      '안전대는 이동할 때 불편하니 발판 위에서만 잠근다',
+      '발판이 흔들리면 자재를 더 쌓아 무게로 누른다',
+      '이동식 사다리 최상부 발판에 올라가 작업한다'
+    ] },
+  { k: 'earth', name: '굴착 · 토공 · 지반', emoji: '⛏️',
+    kw: /굴착|토공|터파기|흙막이|지반|성토|사면|매설물|굴삭|되메우기|지하수/,
+    tip: '굴착 전 지반·매설물 사전조사, 사면 구배 유지와 출입금지선 설치',
+    items: [
+      { h: '굴착면 기울기·흙막이 미설치로 사면 붕괴', a: '사전조사 후 지반에 맞는 굴착면 기울기와 흙막이를 설치, 강우 후 재점검', art: '339' },
+      { h: '매설물(가스·전력·수도) 파손', a: '매설물 도면 확인·탐지 후 근접 구간은 수작업 굴착', art: '341' },
+      { h: '굴착기 작업반경에 작업자 접근', a: '유도자 배치, 장비 반경 출입금지선 설치, 후진·회전 시 신호 확인', art: '342' },
+      { h: '흙막이 지보공 조립도 미준수·계측 소홀', a: '조립도대로 시공하고 침하·변형 계측, 이상 시 작업중지·출입통제', art: '346' },
+      { h: '굴착 사전조사·작업계획서 없이 착수', a: '지반·지하수·매설물 사전조사와 작업계획서 작성 후 착수', art: '338' },
+      { h: '굴착기계 유도 없이 운행', a: '유도자 신호에 따라 운행, 운전자 시야 밖은 반드시 유도', art: '344' }
+    ],
+    wrong: [
+      '비 온 뒤에는 흙이 단단해졌으니 사면 점검을 건너뛴다',
+      '매설물 위치를 대충 알고 장비로 깊게 판다',
+      '장비가 멈춘 동안에는 작업반경 안으로 들어가 정리한다',
+      '흙막이 변형은 작업이 끝난 뒤에 확인한다'
+    ] },
+  { k: 'paint', name: '도장 · 방수 · 유기용제', emoji: '🛢️',
+    kw: /도장|도료|방수|유기용제|시너|스프레이|피복|코팅|페인트|에폭시|우레탄/,
+    tip: '도장·방수는 국소배기·전체환기와 전용 마스크, 화기 엄금과 정전기 접지를 기본으로',
+    items: [
+      { h: '유기용제 증기 흡입', a: '국소배기·전체환기 가동, 유기용제용 방독마스크 착용', art: '429' },
+      { h: '도료·시너 화재·폭발', a: '화기 엄금·정전기 접지, 소화기 비치와 환기', art: '241' },
+      { h: '밀폐공간 도장 시 산소결핍', a: '적정공기 측정·환기 후 입장, 외부 감시인 배치', art: '618' },
+      { h: '고소 도장작업 중 추락', a: '작업발판·난간 확인과 안전대 착용·걸이', art: '42' },
+      { h: '피부·눈 접촉', a: '보호장갑·보호의·보안경 착용, 세척 설비 비치', art: '32' }
+    ],
+    wrong: [
+      '창문을 닫고 냄새가 나지 않게 빨리 칠한다',
+      '방진마스크만 쓰면 유기용제 증기도 막을 수 있다',
+      '밀폐공간은 산소 측정 없이 환기만 하고 들어간다',
+      '폐도료는 하수구에 흘려보낸다'
+    ] },
+  { k: 'fire', name: '용접 · 화기', emoji: '🔥',
+    kw: /용접|화기|절단|그라인더|불티|가스용기|인화|아세틸렌|산소용접|철골|용단/,
+    tip: '화기작업 허가 후 가연물 제거·방화포·소화기·화재감시자 배치',
+    items: [
+      { h: '용접 불티로 인한 화재', a: '가연물 제거·방화포 설치, 소화기와 화재감시자 배치 후 작업', art: '241' },
+      { h: '가스 용기 전도·가스 누출', a: '용기를 세워 고정하고 밸브·호스 점검, 화기와 이격', art: '241' },
+      { h: '폭발위험장소에서 화기 사용', a: '폭발위험장소를 설정·표시하고 화기 엄금, 가스 농도 측정 후 작업', art: '230' },
+      { h: '도료·용제 정전기 화재', a: '접지와 정전기 방지 조치, 소화기 비치', art: '325' },
+      { h: '화기작업 허가·감시 없이 작업', a: '화기작업 허가와 주변 점검, 화재감시자 없으면 작업 금지', art: '241' }
+    ],
+    wrong: [
+      '불티가 작으면 가연물을 치우지 않아도 된다',
+      '가스 용기는 눕혀서 굴리며 사용한다',
+      '화재감시자는 작업이 끝난 뒤에 부른다',
+      '물을 한 번 뿌리면 화기작업 준비가 끝난다'
+    ] },
+  { k: 'elec', name: '전기 · 감전', emoji: '⚡',
+    kw: /전기|배선|분전|누전|충전|절연|케이블|전등|전원|접지|차단기|활선/,
+    tip: '검전·정전 확인 후 절연장갑 착용, 누전차단기 시험과 접지 확인',
+    items: [
+      { h: '충전부 접촉 감전', a: '충전부에 절연 덮개·방책을 설치하고 접근 금지, 작업 전 검전', art: '301' },
+      { h: '누전·합선', a: '누전차단기 설치·시험과 접지 확인, 피복 손상 전선 교체', art: '304' },
+      { h: '정전작업 시 검전·방전 생략', a: '정전 후 검전기로 확인하고 잔류전하 방전, 작업자 통제', art: '319' },
+      { h: '절연보호구 미착용', a: '절연장갑·절연공구 사용, 젖은 손·우천 시 작업 중지', art: '323' },
+      { h: '이동전선 피복 손상·습윤 장소 사용', a: '사용 전 피복 점검, 습윤한 장소의 이동전선은 규격품·방수 조치', art: '313' }
+    ],
+    wrong: [
+      '전원을 내렸으면 검전 없이 바로 만진다',
+      '피복이 벗겨진 전선은 테이프를 감아 계속 쓴다',
+      '비 오는 날은 장갑을 두 겹 끼고 계속 작업한다',
+      '누전차단기는 한 번 설치하면 시험하지 않아도 된다'
+    ] }
+];
+
+/* 어떤 낱말에도 걸리지 않는 공정에 붙는 현장 공통 기준 */
+var RULE_COMMON = {
+  k: 'common', name: '현장 공통', emoji: '⚖️',
+  tip: '작업 전 위험요인 확인과 보호구 착용, 사전조사·작업계획서가 기본입니다',
+  items: [
+    { h: '작업 전 위험요인 확인 없이 시작', a: '관리감독자가 TBM에서 위험요인·개선대책을 확인하고 지휘·감독', art: '35' },
+    { h: '보호구 미착용·불량 보호구 사용', a: '작업에 맞는 보호구를 지급하고 착용 확인, 불량품 교체', art: '32' },
+    { h: '사전조사·작업계획서 없이 작업', a: '작업 전 사전조사와 작업계획서 작성, 근로자에게 절차 교육', art: '38' },
+    { h: '장비·작업자 동선 겹침', a: '작업반경 출입통제와 유도자 배치로 동선 분리', art: '35' },
+    { h: '이상 상황 시 연락·대피 방법 미숙지', a: '비상연락망·대피로를 공유하고 이상 시 작업중지 후 보고', art: '35' }
+  ],
+  wrong: [
+    '숙련공이면 보호구 없이 먼저 작업한다',
+    '위험요인은 작업이 끝난 뒤에 정리한다',
+    '이상이 보여도 일정을 위해 그대로 진행한다',
+    '작업 전 점검은 관리자가 알아서 한다'
+  ]
+};
+
+/* 6개 간편 공정 묶음에도 조항 근거와 오답 보기를 붙입니다 */
+var PACK_ART = {
+  scaffold: ['56', '44', '42', '58', '42'],
+  earth: ['339', '341', '342', '340', '346'],
+  crane: ['163', '146', '146', '143', '146'],
+  fire: ['241', '241', '429', '304', '241'],
+  elec: ['301', '304', '304', '313', '302'],
+  paint: ['429', '241', '618', '42', '']
+};
+var PACK_WRONG = {
+  scaffold: RULE_DOMAINS.filter(function(d){ return d.k === 'fall'; })[0].wrong,
+  earth: RULE_DOMAINS.filter(function(d){ return d.k === 'earth'; })[0].wrong,
+  crane: RULE_DOMAINS.filter(function(d){ return d.k === 'lifting'; })[0].wrong,
+  fire: RULE_DOMAINS.filter(function(d){ return d.k === 'fire'; })[0].wrong,
+  elec: RULE_DOMAINS.filter(function(d){ return d.k === 'elec'; })[0].wrong,
+  paint: RULE_DOMAINS.filter(function(d){ return d.k === 'paint'; })[0].wrong
+};
+Object.keys(PACKS).forEach(function(k){
+  var arts = [];
+  (PACKS[k].items || []).forEach(function(it, i){
+    it.art = (PACK_ART[k] || [])[i] || '';
+    if (it.art && arts.indexOf(it.art) < 0) arts.push(it.art);
+  });
+  PACKS[k].arts = arts;
+  PACKS[k].wrong = PACK_WRONG[k] || [];
+});
+
+/* 간편 묶음 퀴즈에도 조항을 답니다 (문제 순서대로) */
+var PROQ_ART = {
+  scaffold: ['44', '58', '42'],
+  earth: ['339', '341', '342'],
+  crane: ['146', '146', '143'],
+  fire: ['241', '241', '241'],
+  elec: ['319', '304', '313'],
+  paint: ['618', '429', '619']
+};
+
+var RULE_PRESET = { fall: 'scaffold', earth: 'earth', lifting: 'crane', fire: 'fire', elec: 'elec', paint: 'paint', confined: 'paint' };
+var RPK = {};
+var RULE_COMMON_KEY = 'rpcommon';
+
+function shortProcName(n){
+  n = String(n == null ? '' : n).replace(/\s+/g, ' ').trim();
+  return n.length > 22 ? n.slice(0, 22) + '…' : n;
+}
+/* 공정 이름에서 걸린 조항 묶음 (많이 걸린 묶음부터, 최대 3묶음) */
+function ruleDomains(text){
+  var s = String(text == null ? '' : text);
+  if (!s) return [];
+  var hit = [];
+  RULE_DOMAINS.forEach(function(d, i){
+    var n = (s.match(new RegExp(d.kw.source, 'g')) || []).length;
+    if (n > 0) hit.push({d: d, n: n, i: i});
+  });
+  hit.sort(function(a, b){ return b.n - a.n || a.i - b.i; });
+  return hit.slice(0, 3).map(function(x){ return x.d; });
+}
+function ruleNameItem(name){
+  var n = shortProcName(name);
+  var label = (!n || n === '기타 작업') ? '이 작업' : n;
+  return { id: 'rn' + hashStr(label), h: label + ' 작업 전 위험요인·작업순서 미확인',
+    a: 'TBM에서 ' + label + ' 위험요인과 개선대책을 확인하고 작업순서·역할을 정한 뒤 시작', art: '35' };
+}
+/* 어떤 조항 묶음에도 안 걸리는 공정 — 공정 이름을 그대로 넣은 공통 항목 */
+function genericProcItems(name){
+  var n = shortProcName(name);
+  var L = (!n || n === '기타 작업') ? '이 작업' : n;
+  return [
+    { id: 'g1' + hashStr(L), h: L + ' 작업 전 위험요인·작업순서 미확인',
+      a: 'TBM에서 ' + L + ' 위험요인과 개선대책을 확인하고 작업순서·역할을 정한 뒤 시작', art: '35' },
+    { id: 'g2' + hashStr(L), h: L + ' 작업반경 출입통제·신호 미흡',
+      a: '유도자·신호수를 지정하고 작업반경 출입금지선으로 장비와 근로자 동선을 분리', art: '38' },
+    { id: 'g3' + hashStr(L), h: L + ' 보호구 미착용·복장 걸림',
+      a: '작업 특성에 맞는 보호구(안전모·안전화·장갑 등)를 지급·착용 확인하고 투입', art: '32' },
+    { id: 'g4' + hashStr(L), h: L + ' 사용 장비·공구 점검 없이 작업',
+      a: '사용 전 장비·공구 이상 유무를 점검하고 불량품은 교체·격리', art: '33' },
+    { id: 'g5' + hashStr(L), h: L + ' 통로 적재·정리정돈 미흡',
+      a: '작업 전 통로를 확보하고 자재·공구를 정리해 넘어짐·걸림을 막음', art: '35' },
+    { id: 'g6' + hashStr(L), h: L + ' 이상 상황 시 연락·대피 방법 미숙지',
+      a: '비상연락망·대피로를 공유하고 이상 시 작업중지 후 관리감독자에게 보고', art: '35' }
+  ];
+}
+/* 공정 이름 하나로 규칙 연동 묶음(위험요인·개선대책·오답 보기)을 만듭니다 */
+function makeRulePack(name){
+  var nm = String(name == null ? '' : name).replace(/\s+/g, ' ').trim() || '기타 작업';
+  var doms = ruleDomains(nm);
+  var items = [], seen = {};
+  function add(it, d){
+    var id = it.id || ('r' + hashStr((it.h || '') + '|' + (it.a || '')));
+    if (seen[id]) return;
+    seen[id] = 1;
+    items.push({ id: id, h: it.h, a: it.a, art: it.art || '', wset: (d && d.wrong) || null, dom: d ? d.k : '' });
+  }
+  if (!doms.length){
+    genericProcItems(nm).forEach(function(it){ add(it, null); });
+  } else {
+    add(ruleNameItem(nm), null);
+    /* 여러 묶음이 걸리면 묶음마다 고르게 담아 한쪽만 남지 않게 합니다 */
+    var per = doms.length === 1 ? 7 : Math.max(2, Math.floor(6 / doms.length));
+    doms.forEach(function(d){ d.items.slice(0, per).forEach(function(it){ add(it, d); }); });
+  }
+  items = items.slice(0, 7);
+  var arts = [];
+  items.forEach(function(it){ if (it.art && arts.indexOf(it.art) < 0) arts.push(it.art); });
+  var wrong = [];
+  (doms.length ? doms : [RULE_COMMON]).forEach(function(d){ wrong = wrong.concat(d.wrong || []); });
+  return {
+    name: nm.slice(0, 40), emoji: doms.length ? doms[0].emoji : '🛠️',
+    tip: doms.length ? doms[0].tip : RULE_COMMON.tip,
+    items: items, arts: arts, wrong: wrong, ruleBased: true,
+    domains: doms.map(function(d){ return d.k; })
+  };
+}
+function rulePackKey(text){
+  var nm = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+  if (!nm) return null;
+  var k = 'rp' + hashStr(nm);
+  if (!RPK[k]) RPK[k] = makeRulePack(nm);
+  if (S.ruleProc && S.ruleProc[k] !== nm){
+    S.ruleProc[k] = nm;
+    var ks = Object.keys(S.ruleProc);
+    if (ks.length > 80) for (var i = 0; i < ks.length - 60; i++) delete S.ruleProc[ks[i]];
+    store.set('tbm.ruleproc', S.ruleProc);
+  }
+  return k;
+}
+function rulePackOf(k){
+  if (!k) return null;
+  if (RPK[k]) return RPK[k];
+  var nm = (S.ruleProc && S.ruleProc[k]) || (S.customProc && S.customProc[k] && S.customProc[k].name);
+  if (!nm) return null;
+  RPK[k] = makeRulePack(nm);
+  return RPK[k];
+}
+RPK[RULE_COMMON_KEY] = {
+  name: '현장 공통', emoji: '⚖️', tip: RULE_COMMON.tip,
+  items: RULE_COMMON.items.map(function(it, i){
+    return { id: 'rc' + (i + 1), h: it.h, a: it.a, art: it.art };
+  }),
+  arts: ['35', '32', '38'], wrong: RULE_COMMON.wrong, ruleBased: true, domains: ['common']
+};
+
 /* ================= state ================= */
 var S = {
   name: store.get('tbm.name', ''),
@@ -781,6 +1169,7 @@ var S = {
   schedImg: store.get('tbm.schedimg', null),
   process: store.get('tbm.process', null),
   customProc: store.get('tbm.customproc', {}),
+  ruleProc: store.get('tbm.ruleproc', {}),
   doc: store.get('tbm.doc.' + todayKey(), null),
   docOpen: false,
   logs: store.get('tbm.logs', []),
@@ -788,6 +1177,7 @@ var S = {
   quiz: store.get('tbm.quiz.' + todayKey(), null)
 };
 if (!S.customProc || typeof S.customProc !== 'object') S.customProc = {};
+if (!S.ruleProc || typeof S.ruleProc !== 'object') S.ruleProc = {};
 if (!S.doc || typeof S.doc !== 'object') S.doc = {};
 if (!Array.isArray(S.logs)) S.logs = [];
 if (!Array.isArray(S.reports)) S.reports = [];
@@ -1200,17 +1590,14 @@ var MINI = (typeof window.initialData !== 'undefined');  // 피클 미니앱 안
 var UPLOAD_CAP = 170 * 1024;                             // 미니앱 파일 올리기 한도(192KB)보다 조금 아래
 
 function mapProcess(text){
-  var s = String(text || '');
-  var rules = [
-    [/비계|고소|외벽|달비계|작업대|사다리|발판/, 'scaffold'],
-    [/굴착|토공|터파기|흙막이|지반|성토/, 'earth'],
-    [/크레인|양중|인양|리프트|호이스트/, 'crane'],
-    [/용접|화기|절단|그라인더|철골/, 'fire'],
-    [/전기|배선|분전|케이블|전력/, 'elec'],
-    [/도장|밀폐|탱크|방수|피복|용제/, 'paint']
-  ];
-  for (var i = 0; i < rules.length; i++) if (rules[i][0].test(s)) return rules[i][1];
-  return null;
+  var s = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+  if (!s) return null;
+  var doms = ruleDomains(s);
+  if (!doms.length) return null;
+  /* 낱말이 한 묶음에만 걸리고 그 묶음에 간편 메뉴가 있으면 그 묶음으로 */
+  if (doms.length === 1 && RULE_PRESET[doms[0].k]) return RULE_PRESET[doms[0].k];
+  /* 여러 묶음이 걸리면(예: 외벽+도장) 조항을 조합한 공정 묶음을 만듭니다 */
+  return rulePackKey(s);
 }
 
 /* ---- 날짜 읽기: 2026-12-08 ~ 2026-12-12 · 12/10 · 12.10 · 12월 10일 · 10일 ---- */
@@ -1396,23 +1783,26 @@ function parseSchedule(text, fname){
   return rowsFromGrid(grid);
 }
 
-/* ---- 공정(기타 포함) ---- */
+/* ---- 공정(기타 포함) ----
+   사전에 없는 공정도 산업안전보건규칙 조항과 연결해 위험요인·개선대책을 만듭니다 */
 function customPack(key){
-  var cp = (S.customProc && S.customProc[key]) || {name: '기타 작업'};
-  return {
-    name: cp.name || '기타 작업', emoji: '🛠️',
-    tip: '작업 전 위험요인을 하나씩 확인하고 개선대책을 정한 뒤 시작하세요',
-    items: [
-      {id: 'gn1', h: '작업 전 위험요인 확인 없이 시작', a: 'TBM에서 위험요인·개선대책을 함께 확인하고 서명'},
-      {id: 'gn2', h: '보호구 미착용(안전모·안전화·안전대)', a: '작업 전 서로 확인, 미착용자는 작업 투입 금지'},
-      {id: 'gn3', h: '작업 통로·발판 정리정돈 미흡', a: '통로 확보와 자재·공구 정리 후 작업'},
-      {id: 'gn4', h: '장비·작업자 동선 겹침', a: '작업 반경 출입통제, 신호수·유도자 배치'},
-      {id: 'gn5', h: '이상 상황 시 연락·대피 방법 미숙지', a: '비상연락망·대피로 확인, 이상 시 작업중지 후 보고'}
-    ]
-  };
+  var cp = (S.customProc && S.customProc[key]) || null;
+  var nm = (cp && cp.name) ? cp.name : '기타 작업';
+  var rp = makeRulePack(nm);
+  rp.ruleBased = true;
+  return rp;
 }
-function packOf(k){ return PACKS[k] || customPack(k); }
-function isProc(k){ return !!(PACKS[k] || (S.customProc && S.customProc[k])); }
+function packOf(k){
+  if (PACKS[k]) return PACKS[k];
+  if (RPK[k]) return RPK[k];
+  var rp = rulePackOf(k);
+  if (rp) return rp;
+  return customPack(k);
+}
+function isProc(k){
+  if (!k) return false;
+  return !!(PACKS[k] || RPK[k] || (S.ruleProc && S.ruleProc[k]) || (S.customProc && S.customProc[k]));
+}
 
 function setSchedule(rows, name, extra){
   rows = (rows || []).filter(function(r){ return r.task || r.process; });
@@ -1457,10 +1847,16 @@ function pickProcess(key){
   toast(packOf(key).name + ' 위험요인을 불러왔습니다', 'ok');
 }
 function pickCustomProcess(name){
-  var key = 'x' + hashStr(String(name));
+  var nm = String(name == null ? '' : name).replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (!nm) return;
+  /* 낱말이 규칙 묶음에 걸리면 그 묶음(조항 조합)으로, 전혀 아니면 입력한 이름 그대로 */
+  var mk = mapProcess(nm);
+  if (mk) return pickProcess(mk);
+  var key = 'x' + hashStr(nm);
   if (!S.customProc) S.customProc = {};
-  S.customProc[key] = {name: String(name || '기타 작업').slice(0, 40)};
+  S.customProc[key] = {name: nm};
   store.set('tbm.customproc', S.customProc);
+  RPK[key] = makeRulePack(nm);
   pickProcess(key);
 }
 
@@ -1532,10 +1928,14 @@ function renderProcTop(){
   }
   var pk = packOf(p);
   var manual = S.process && S.process.date === todayKey();
+  var arts = pk.arts || [];
   box.innerHTML = '<div class="todayjob" style="border-color:var(--green);background:var(--green-bg)">' +
     '<div class="tj-h" style="color:var(--green)">오늘의 공정</div>' +
     '<div class="tj-t">' + pk.emoji + ' ' + esc(pk.name) + '</div>' +
-    '<div class="tj-m">' + (manual ? '직접 선택' : '공정표에서 자동 선택') + '</div></div>';
+    '<div class="tj-m">' + (manual ? '직접 선택' : '공정표에서 자동 선택') +
+      (arts.length ? ' · ⚖️ ' + esc(arts.slice(0, 4).map(sbrArt).join('·')) : '') + '</div>' +
+    (arts.length ? '<div class="tj-m" style="font-size:13px">산업안전보건규칙 조항과 연결한 위험요인 ' + pk.items.length + '개</div>' : '') +
+    '</div>';
 }
 
 function renderProcGrid(){
@@ -1550,6 +1950,12 @@ function renderProcGrid(){
   Object.keys(S.customProc || {}).forEach(function(k){
     if ((S.customProc[k].name || '') && customs.length < 2) customs.push(k);
   });
+  /* 직접 입력·공정표에서 잡은 규칙 연동 공정은 지금 고른 상태로 보여 줍니다 */
+  if (cur && !PACKS[cur] && !(S.customProc && S.customProc[cur])){
+    var ck = packOf(cur);
+    if (ck) html += '<button class="proc on" data-proc="' + esc(cur) + '">' + ck.emoji + ' ' + esc(ck.name) +
+      '<small>⚖️ 산업안전보건규칙 연동</small></button>';
+  }
   customs.forEach(function(k){
     if (!isProc(k)) return;
     html += '<button class="proc' + (cur === k ? ' on' : '') + '" data-proc="' + k + '">🛠️ ' + esc(S.customProc[k].name) +
@@ -1558,6 +1964,12 @@ function renderProcGrid(){
   html += '<button class="proc" data-act="addproc">➕ 기타 공정 직접 입력</button>';
   g.innerHTML = html;
 }
+
+/* 직접 입력칸에서 엔터를 눌러도 바로 적용 */
+var procInputEl = $('#procInput');
+if (procInputEl) procInputEl.addEventListener('keydown', function(e){
+  if (e.key === 'Enter'){ e.preventDefault(); applyProcInput(); }
+});
 
 $('#btnPaste').addEventListener('click', function(){
   var txt = $('#schedText').value;
@@ -1781,7 +2193,11 @@ function renderChecklist(){
   var pct = total ? Math.round(done / total * 100) : 0;
   var allDone = !!(total && done === total);
   var html = '<div class="sec" style="margin-top:22px"><span class="num" style="background:var(--green);color:#fff">✓</span><h2>위험요인 확인 체크리스트</h2></div>';
-  html += '<div class="card"><div class="card-h">' + esc(pk.name) + ' · 오늘 위험요인 체크</div>';
+  html += '<div class="card"><div class="card-h">' + esc(pk.name) + ' · 오늘 위험요인 체크' +
+    (pk.ruleBased ? ' <span style="font-weight:800;font-size:13px;color:var(--green)">· ⚖️ 산업안전보건규칙 연동</span>' : '') + '</div>';
+  if (pk.arts && pk.arts.length){
+    html += '<div class="mini-list" style="margin:0 0 8px">⚖️ 근거 조항: ' + pk.arts.map(function(a){ return esc(sbrArt(a)); }).join(' · ') + '</div>';
+  }
   html += '<button class="btn btn-sm ' + (allDone ? 'btn-line' : 'btn-dark') + '" data-act="chkall" data-v="' + (allDone ? 'off' : 'on') + '" style="margin:0 0 10px">' +
     (allDone ? '↩️ 전체 확인 해제' : '✅ 위험요인 전체 확인 완료') + '</button>';
   html += '<div class="bar"><i style="width:' + pct + '%;background:' + (done === total && total ? 'var(--green)' : 'var(--y-deep)') + '"></i></div>';
@@ -1789,13 +2205,16 @@ function renderChecklist(){
   if (rdoc) html += '<div class="mini-list" style="margin:0 0 8px">📄 ' + esc(rdoc.fname) + ' 에서 읽은 위험요인 <b>' + rdoc.items.length + '건</b></div>';
   pk.items.forEach(function(it){
     var on = st.checked.indexOf(it.id) >= 0;
-    html += '<div class="chk-item"><div class="chk-txt"><div class="chk-h">' + esc(it.h) + '</div><div class="chk-a">→ ' + esc(it.a) + '</div></div>' +
+    html += '<div class="chk-item"><div class="chk-txt"><div class="chk-h">' + esc(it.h) + '</div><div class="chk-a">→ ' + esc(it.a) + '</div>' +
+      (it.art ? '<div class="chk-art">⚖️ ' + esc(sbrLine(it.art)) + '</div>' : '') + '</div>' +
       '<button class="chk' + (on ? ' on' : '') + '" data-chk="' + it.id + '">' + (on ? '✅ 확인' : '확인 필요') + '</button></div>';
   });
   (rdoc ? rdoc.items : []).forEach(function(it){
     var on = st.checked.indexOf(it.id) >= 0;
+    var art = riskItemArt(it);
     html += '<div class="chk-item"><div class="chk-txt"><div class="chk-h">📄 ' + esc(it.h) + '</div>' +
-      (it.a ? '<div class="chk-a">→ ' + esc(it.a) + '</div>' : '') + '</div>' +
+      (it.a ? '<div class="chk-a">→ ' + esc(it.a) + '</div>' : '') +
+      (art ? '<div class="chk-art">⚖️ ' + esc(sbrLine(art)) + '</div>' : '') + '</div>' +
       '<button class="chk' + (on ? ' on' : '') + '" data-chk="' + it.id + '">' + (on ? '✅ 확인' : '확인 필요') + '</button>' +
       '<button class="chk-del" data-delrisk="' + it.id + '">✕</button></div>';
   });
@@ -2688,13 +3107,15 @@ function seededOrder(n, seed){
   }
   return a;
 }
+/* 지금 푸는 공정 목록 — 고른 공정이 없으면 「현장 공통」 문제를 냅니다 */
 function todayProcesses(){
   var out = [], cur = currentProcess();
   if (cur) out.push(cur);
   todayRows().forEach(function(r){
-    var k = mapProcess(r.process + ' ' + r.task);
+    var k = mapProcess([r.process, r.task].filter(Boolean).join(' '));
     if (k && out.indexOf(k) < 0) out.push(k);
   });
+  if (!out.length) out.push(RULE_COMMON_KEY);
   return out.slice(0, 3);
 }
 function quizState(){
@@ -2702,10 +3123,55 @@ function quizState(){
   if (!S.quiz.answers) S.quiz.answers = {};
   return S.quiz;
 }
+/* 공정 하나의 퀴즈 3문제 — 간편 묶음은 손으로 쓴 문제, 나머지는 도출한 위험요인에서 만듭니다 */
+function quizFor(k){
+  if (PROQ[k]){
+    var arts = PROQ_ART[k] || [];
+    return PROQ[k].map(function(q, i){
+      var art = q.art || arts[i] || '';
+      if (!art || String(q.hint).indexOf('산업안전보건규칙') >= 0) return q;
+      var t = sbrTitleOf(art);
+      return {id: q.id, q: q.q, c: q.c, a: q.a, art: art,
+        hint: q.hint + ' 〔' + sbrFull(art) + (t ? '(' + t + ')' : '') + '〕'};
+    });
+  }
+  var pk = packOf(k);
+  if (pk && pk._quiz) return pk._quiz;
+  var qs = buildRuleQuiz(k, pk);
+  if (pk) pk._quiz = qs;
+  return qs;
+}
+function buildRuleQuiz(k, pk){
+  var all = (pk && pk.items ? pk.items : []);
+  var items = all.filter(function(it){ return String(it.id).indexOf('rn') !== 0; }).slice(0, 3);
+  if (items.length < 3) items = all.slice(0, 3);
+  var out = [];
+  items.forEach(function(it, i){
+    var qid = String(k) + '-q' + (i + 1);
+    var seed = hashStr(qid);
+    var opts = [it.a];
+    var w = ((it.wset && it.wset.length >= 3) ? it.wset : (pk.wrong && pk.wrong.length >= 3 ? pk.wrong : RULE_COMMON.wrong)).slice();
+    for (var j = 0; j < 3 && w.length; j++){
+      var idx = (seed + j * 7) % w.length;
+      opts.push(w.splice(idx, 1)[0]);
+    }
+    var ord = seededOrder(opts.length, seed);
+    var c = ord.map(function(x){ return opts[x]; });
+    var art = it.art || '';
+    var t = sbrTitleOf(art);
+    out.push({
+      id: qid,
+      q: '「' + it.h + '」 위험을 줄이는 조치로 알맞은 것은?',
+      c: c, a: c.indexOf(it.a), art: art,
+      hint: (art ? sbrFull(art) + (t ? '(' + t + ')' : '') + ' — ' : '') + it.a
+    });
+  });
+  return out;
+}
 function quizCounts(){
   var plist = todayProcesses(), st = quizState(), total = 0, correct = 0;
   plist.forEach(function(k){
-    (PROQ[k] || []).forEach(function(q){
+    quizFor(k).forEach(function(q){
       total++;
       if (st.answers[q.id] === q.a) correct++;
     });
@@ -2714,6 +3180,10 @@ function quizCounts(){
 }
 function findQ(qid){
   var found = null;
+  todayProcesses().forEach(function(k){
+    quizFor(k).forEach(function(q){ if (q.id === qid) found = q; });
+  });
+  if (found) return found;
   Object.keys(PROQ).forEach(function(k){
     PROQ[k].forEach(function(q){ if (q.id === qid) found = q; });
   });
@@ -2723,17 +3193,15 @@ function renderQuiz(){
   var box = $('#quizWrap');
   if (!box) return;
   var plist = todayProcesses();
-  if (!plist.length){
-    box.innerHTML = '<div class="card"><div class="card-h">🧠 근로자 참여 확인 · 안전 퀴즈</div>' +
-      '<div class="empty">먼저 <b>2 공정</b>에서 오늘 공정을 골라 주세요.<br>공정에 딱 맞는 안전퀴즈 3문제가 나옵니다.</div>' +
-      '<button class="btn btn-sm" data-act="go2">2 공정에서 공정 고르기</button></div>';
-    return;
-  }
+  var cur = currentProcess();
   var st = quizState();
   var qc = quizCounts();
   var total = qc.total, correct = qc.correct;
   var pct = total ? Math.round(correct / total * 100) : 0;
   var html = '<div class="card"><div class="card-h">🧠 근로자 참여 확인 · 안전 퀴즈 · 정답 1개당 +10점</div>';
+  if (!cur){
+    html += '<div class="mini-list" style="margin:0 0 8px">지금은 <b>현장 공통</b> 문제입니다. <b>2 공정</b>에서 오늘 공정을 고르면 그 공정에 맞는 문제로 바뀝니다.</div>';
+  }
   var qn = 0;                                  // 문제 번호(Q1, Q2, Q3 …)는 공정이 바뀌어도 이어진다
   html += '<div class="bar"><i style="width:' + pct + '%;background:var(--green)"></i></div>';
   html += '<div class="bar-lbl"><span>정답 ' + correct + ' / ' + total + '</span><span>' + pct + '%</span></div>';
@@ -2743,8 +3211,8 @@ function renderQuiz(){
   }
   plist.forEach(function(k){
     var pk = packOf(k);
-    html += '<div class="qgroup"><div class="qg-h">' + pk.emoji + ' ' + esc(pk.name) + ' 안전퀴즈</div>';
-    (PROQ[k] || []).forEach(function(q, qi){
+    html += '<div class="qgroup"><div class="qg-h">' + pk.emoji + ' ' + esc(pk.name) + ' · 산업안전보건규칙 안전 퀴즈</div>';
+    quizFor(k).forEach(function(q, qi){
       qn++;                                  // 문제 번호는 공정이 바뀌어도 Q1, Q2, Q3… 로 이어서 매긴다
       var pick = st.answers[q.id];
       var has = (typeof pick === 'number');
@@ -3145,8 +3613,10 @@ function tbmFormSpec(){
          {c: 2, w: 4, t: '', fs: 9.5, minH: 30}]);
   }
   risks.forEach(function(it){
+    var art = riskItemArt(it);
+    var aTxt = (it.a || '') + (art ? '  [' + sbrFull(art) + ']' : '');
     row([{c: 0, w: 2, t: it.h, fs: 9.6, minH: 30},
-         {c: 2, w: 4, t: it.a || '', fs: 9.6, minH: 30}]);
+         {c: 2, w: 4, t: aTxt, fs: 9.6, minH: 30}]);
   });
   for (var i = risks.length; i < 3; i++){
     row([{c: 0, w: 2, t: '', fs: 9.6, minH: 28}, {c: 2, w: 4, t: '', fs: 9.6, minH: 28}]);
@@ -4492,6 +4962,17 @@ function saveDocHtml(){
 var saveDoc = saveDocHtml;
 
 /* ---- 기타 공정 직접 입력 ---- */
+function applyProcInput(){
+  var el = $('#procInput');
+  var v = el ? String(el.value || '').replace(/\s+/g, ' ').trim() : '';
+  if (!v){ toast('공정 이름을 적어 주세요'); if (el) el.focus(); return; }
+  if (el) el.value = '';
+  pickCustomProcess(v);
+  renderDoc();
+  renderSchedStatus('✅ <b>' + esc(v) + '</b> 공정으로 잡았습니다. 산업안전보건규칙 조항과 연결한 위험요인을 아래에 채웠습니다.', 'ok');
+  var top = $('#procTop');
+  if (top) top.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
 function addProcSheet(){
   var w = openSheet('기타 공정 직접 입력', '' +
     '<p style="font-size:15px;font-weight:800;color:var(--muted);margin:0 0 8px">공정표에 있는 이름 그대로 적으면 그 공정으로 오늘 점검합니다.</p>' +
@@ -4512,8 +4993,7 @@ function appUrl(){
 function summaryText(){
   var t = todayKey();
   var v = wxOk() ? judge(S.weather.data) : null;
-  var plist = todayProcesses();
-  var logs = todayLogsAll();
+  var plist = todayProcesses().filter(function(k){ return k !== RULE_COMMON_KEY; });
   var names = {};
   logs.forEach(function(l){ names[l.name] = 1; });
   var reps = allReportsMerged().filter(function(r){ return r.date === t; });
@@ -4666,6 +5146,7 @@ document.addEventListener('click', function(e){
   if (act === 'addreg'){ regEditSheet(null); return; }
   if (act === 'go1'){ showTab(1); return; }
   if (act === 'addproc'){ addProcSheet(); return; }
+  if (act === 'procapply'){ applyProcInput(); return; }
   if (act === 'pdf'){ savePdf(); return; }
   if (act === 'saveimg'){ saveImg(); return; }
   if (act === 'closesheet'){ closeSheet(); return; }
