@@ -1034,7 +1034,11 @@ function judge(d){
     var parts = [];
     if (rainWet) parts.push('현재 강수 ' + mm(rain) + 'mm');
     if (snow > 0) parts.push('적설 ' + snow.toFixed(1) + 'cm');
-    if (dsum >= 1) parts.push('오늘 합계 ' + mm(dsum) + 'mm');
+    if (hr && dAcc >= 0.1){
+      parts.push('오늘 누적 ' + mm(dAcc) + 'mm' + (hr.restSum >= 0.1 ? ' · 앞으로 ' + mm(hr.restSum) + 'mm' : ''));
+    } else if (dsum >= 1){
+      parts.push('오늘 합계 ' + mm(dsum) + 'mm');
+    }
     reasons.push({lv:(wetLv === 'red' ? 'r' : 'a'), t:(snowWet ? '강설' : '우천') + ' — ' + parts.join(' · ') + ': 감전·추락·사면 붕괴 주의'});
     tips.push('분전함·전원 물기 확인과 누전차단기 점검, 굴착 사면 배수·균열 확인');
   } else if (hr && hr.restSum >= 0.1){
