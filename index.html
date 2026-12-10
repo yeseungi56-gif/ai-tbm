@@ -108,6 +108,20 @@ textarea.inp{min-height:110px;line-height:1.45;resize:vertical}
 .city-grid .city.on small{color:#3a3200}
 .pick-or{display:flex;align-items:center;gap:8px;margin:16px 0 10px;color:var(--muted);font-size:13px;font-weight:900}
 .pick-or::before,.pick-or::after{content:'';flex:1;height:2px;background:var(--line);border-radius:2px}
+/* 현재 공정 입력 방법 먼저 선택 → 고른 쪽 세부 버튼만 펼침 */
+.pickmode{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pickmode .pickmode-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  min-height:112px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--fg);
+  font-family:inherit;padding:10px 6px;cursor:pointer;box-shadow:var(--sh);transition:transform .06s}
+.pickmode .pickmode-btn:active{transform:translateY(2px);box-shadow:none}
+.pickmode .pm-ico{font-size:30px;line-height:1.05}
+.pickmode .pm-t{font-size:17.5px;font-weight:900;letter-spacing:-.04em;line-height:1.18;text-align:center}
+.pickmode .pm-s{font-size:11.5px;font-weight:800;color:var(--muted);line-height:1.25;text-align:center;margin-top:2px}
+.pickmode .pickmode-btn[aria-pressed="true"]{background:var(--y);border-color:#111;color:#141414}
+.pickmode .pickmode-btn[aria-pressed="true"] .pm-s{color:#3a3200}
+.pick-panel{margin-top:14px;padding-top:13px;border-top:2px dashed var(--line)}
+.pick-panel[hidden]{display:none}
+.navnext{margin-top:26px}
 .city{min-height:52px;font-size:16px;font-weight:900;border-radius:12px;border:2px solid var(--line);
   background:var(--bg);color:var(--fg);cursor:pointer;padding:6px 4px;letter-spacing:-.03em}
 .city.on{background:var(--y);border-color:#111;color:#141414}
@@ -415,49 +429,71 @@ nav.tabs button.active{color:var(--fg);box-shadow:inset 0 4px 0 var(--y)}
     </div>
     <div id="wx"></div>
     <p class="foot">※ 이 앱은 참고용입니다. 최종 작업중지 결정은 현장 안전관리자와 사업장 안전기준에 따르세요.</p>
+    <button class="btn btn-dark btn-xl navnext" data-act="go2">➡️ 2. 공정 · 위험성평가로 이동</button>
   </section>
 
   <!-- ========== TAB 2 ========== -->
   <section id="tab2" class="tab">
     <div class="sec"><span class="num">2</span><h2>공정 · 위험성평가</h2></div>
 
-    <!-- ① 현재 공정 선택 (최상단) -->
+    <!-- ① 현재 공정 입력 방법 먼저 선택 → 고른 방법의 세부 버튼만 펼침 -->
     <div class="card" id="pickCard">
-      <div class="card-h">① 공정표에서 오늘 공정 고르기 <span style="font-weight:800;font-size:13px;color:var(--muted)">(관리자 · 사진/파일)</span></div>
-      <label class="photobtn" for="fileSchedPhoto">📷 공정표 사진 찍기</label>
-      <input type="file" id="fileSchedPhoto" accept="image/*" capture="environment" hidden>
-      <label class="btn btn-sm" for="fileSched">📎 공정표 파일 올리기 <small style="font-weight:800;font-size:14px">(PDF · 한글 · CSV)</small></label>
-      <input type="file" id="fileSched" accept=".pdf,.hwpx,.hwp,.csv,.txt,.tsv,.json,application/pdf,text/csv,text/plain" hidden>
-      <button class="btn btn-sm btn-line" id="btnSample">📄 샘플 공정표 불러오기</button>
-      <details class="paste">
-        <summary>✍️ 공정표 글자로 붙여넣기</summary>
-        <textarea class="inp" id="schedText" rows="5" placeholder="날짜,공정,세부작업,위치&#10;2026-12-10,비계/고소작업,외벽 비계 해체,A동 3층"></textarea>
-        <button class="btn btn-sm" id="btnPaste">이 내용으로 공정표 만들기</button>
-      </details>
+      <div class="card-h">① 현재 공정 입력 방법 선택 <span style="font-weight:800;font-size:13px;color:var(--muted)">(둘 중 하나만)</span></div>
+      <div class="pickmode" id="pickModeRow">
+        <button type="button" class="pickmode-btn" id="pickModeFile" data-act="pickmode" data-v="file" aria-pressed="false">
+          <span class="pm-ico">📄</span>
+          <span class="pm-t">공정표로<br>올리기</span>
+          <span class="pm-s">사진 · 파일 · 샘플 · 붙여넣기</span>
+        </button>
+        <button type="button" class="pickmode-btn" id="pickModeGrid" data-act="pickmode" data-v="grid" aria-pressed="false">
+          <span class="pm-ico">👆</span>
+          <span class="pm-t">공종 바로<br>고르기</span>
+          <span class="pm-s">간편 공종 메뉴</span>
+        </button>
+      </div>
       <div id="schedStatus"></div>
-      <div id="schedInfo"></div>
 
-      <div class="pick-or"><span>또는</span></div>
-      <div class="card-h" style="margin-bottom:8px">② 간편 공종 메뉴에서 바로 고르기</div>
-      <div class="proc-grid" id="procGrid"></div>
+      <div class="pick-panel" id="schedFilePanel" hidden>
+        <div class="card-h" style="margin:0 0 8px">📄 공정표 올리기 <span style="font-weight:800;font-size:13px;color:var(--muted)">(관리자)</span></div>
+        <label class="photobtn" for="fileSchedPhoto">📷 공정표 사진 찍기</label>
+        <input type="file" id="fileSchedPhoto" accept="image/*" capture="environment" hidden>
+        <label class="btn btn-sm" for="fileSched">📎 공정표 파일 올리기 <small style="font-weight:800;font-size:14px">(PDF · 한글 · CSV)</small></label>
+        <input type="file" id="fileSched" accept=".pdf,.hwpx,.hwp,.csv,.txt,.tsv,.json,application/pdf,text/csv,text/plain" hidden>
+        <button class="btn btn-sm btn-line" id="btnSample">📄 샘플 공정표 불러오기</button>
+        <details class="paste">
+          <summary>✍️ 공정표 글자로 붙여넣기</summary>
+          <textarea class="inp" id="schedText" rows="5" placeholder="날짜,공정,세부작업,위치&#10;2026-12-10,비계/고소작업,외벽 비계 해체,A동 3층"></textarea>
+          <button class="btn btn-sm" id="btnPaste">이 내용으로 공정표 만들기</button>
+        </details>
+        <div id="schedInfo"></div>
+      </div>
+
+      <div class="pick-panel" id="procGridPanel" hidden>
+        <div class="card-h" style="margin:0 0 8px">👆 간편 공종 메뉴에서 바로 고르기</div>
+        <div class="proc-grid" id="procGrid"></div>
+      </div>
     </div>
 
     <!-- ② 선택이 끝나면 오늘의 공정 -->
     <div id="procTop"></div>
     <div id="riskWrap"></div>
     <div id="checkWrap"></div>
+    <button class="btn btn-dark btn-xl navnext" data-act="go3">➡️ 3. 근로자 참여 확인으로 이동</button>
   </section>
 
     <!-- ========== TAB 3 ========== -->
   <section id="tab3" class="tab">
-    <div class="sec"><span class="num">3</span><h2>안전퀴즈 · 사진 · 서명</h2></div>
+    <div class="sec"><span class="num">3</span><h2>근로자 참여 확인</h2></div>
+    <p class="hint" style="margin:-4px 2px 4px">안전 퀴즈 · 현장 사진 · 서명까지 한 번에 확인합니다.</p>
 
     <div class="card">
-      <div class="card-h">오늘 참여자</div>
+      <div class="card-h">오늘 참여자 (이름 · 소속)</div>
       <label class="fl" for="signName">이름</label>
       <input class="inp" id="signName" type="text" autocomplete="name" placeholder="예: 김철수">
       <label class="fl" for="signTeam">소속 · 직종</label>
       <input class="inp" id="signTeam" type="text" placeholder="예: 형틀반 / 철근공">
+      <p class="hint" style="margin:10px 0 6px">이 폰에서는 이름·소속이 자동으로 기억됩니다. 다른 사람이 같이 쓸 때는 지우고 새로 적으세요.</p>
+      <button class="btn btn-sm btn-line" data-act="clearname">↺ 이름 · 소속 지우기</button>
     </div>
 
     <div id="quizWrap"></div>
@@ -475,19 +511,21 @@ nav.tabs button.active{color:var(--fg);box-shadow:inset 0 4px 0 var(--y)}
 
     <div id="logWrap"></div>
     <div id="docWrap"></div>
+    <button class="btn btn-dark btn-xl navnext" data-act="go4">➡️ 4. 아차사고 신고로 이동</button>
   </section>
 
   <!-- ========== TAB 4 ========== -->
   <section id="tab4" class="tab">
     <div class="sec"><span class="num">4</span><h2>아차사고 신고 · 랭킹</h2></div>
+    <!-- 근로자 동선: 신고 → 랭킹 → (맨 아래) 본부 관리 -->
+    <div id="reportWrap"></div>
+    <div id="rankWrap"></div>
     <div class="card" id="hqEntryCard">
       <div class="card-h">📋 전 현장 관리 (본부)</div>
       <p class="hint" style="margin:0 0 8px">모든 현장의 아차사고를 한 화면에서 현장·날짜·상태로 걸러 보고, CSV·PDF로 받습니다.</p>
       <div id="hqEntryStat" style="font-size:14px;font-weight:900;color:var(--muted);margin:0 0 8px"></div>
       <button class="btn btn-dark" data-act="hq">📋 전 현장 아차사고 취합 열기</button>
     </div>
-    <div id="reportWrap"></div>
-    <div id="rankWrap"></div>
   </section>
 
 </main>
@@ -495,7 +533,7 @@ nav.tabs button.active{color:var(--fg);box-shadow:inset 0 4px 0 var(--y)}
 <nav class="tabs">
   <button class="tabbtn active" data-tab="1"><span class="ico">🌦️</span><span>1 날씨</span></button>
   <button class="tabbtn" data-tab="2"><span class="ico">🏗️</span><span>2 공정</span></button>
-  <button class="tabbtn" data-tab="3"><span class="ico">✍️</span><span>3 서명</span></button>
+  <button class="tabbtn" data-tab="3"><span class="ico">✍️</span><span>3 근로자</span><span>참여 확인</span></button>
   <button class="tabbtn" data-tab="4"><span class="ico">🚨</span><span>4 아차사고</span><span>신고</span><span class="navbadge" id="tab4Badge" hidden>0</span></button>
 </nav>
 
@@ -758,19 +796,39 @@ if (!Array.isArray(S.reports)) S.reports = [];
 var pendingPhoto = null;
 var sigDirty = false;
 /* ================= tabs ================= */
-function showTab(n){
+function showTab(n, smooth){
   $$('.tab').forEach(function(t){ t.classList.remove('active'); });
   var el = $('#tab' + n);
   if (el) el.classList.add('active');
   $$('.tabbtn').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-tab') === String(n)); });
   try { sessionStorage.setItem('tbm.tab', String(n)); } catch(e){}
-  window.scrollTo(0, 0);
+  if (smooth){
+    try { window.scrollTo({top: 0, behavior: 'smooth'}); } catch(e){ window.scrollTo(0, 0); }
+  } else {
+    window.scrollTo(0, 0);
+  }
   if (String(n) === '3') { renderQuiz(); renderDoc(); requestAnimationFrame(ensureSig); }
   if (String(n) === '4') { renderReports(); renderRank(); }
 }
 $$('.tabbtn').forEach(function(b){
   b.addEventListener('click', function(){ showTab(b.getAttribute('data-tab')); });
 });
+
+/* ---- 2 공정: 현재 공정 입력 방법을 먼저 고르고 그 세부 버튼만 펼칩니다 ---- */
+function setPickMode(mode, save){
+  var m = (mode === 'file' || mode === 'grid') ? mode : '';
+  var fp = $('#schedFilePanel'), gp = $('#procGridPanel');
+  if (fp) fp.hidden = (m !== 'file');
+  if (gp) gp.hidden = (m !== 'grid');
+  var bf = $('#pickModeFile'), bg = $('#pickModeGrid');
+  if (bf) bf.setAttribute('aria-pressed', m === 'file' ? 'true' : 'false');
+  if (bg) bg.setAttribute('aria-pressed', m === 'grid' ? 'true' : 'false');
+  if (m && save !== false){ try { localStorage.setItem('tbm.pickmode', m); } catch(e){} }
+  return m;
+}
+function savedPickMode(){
+  try { var v = localStorage.getItem('tbm.pickmode'); return (v === 'file' || v === 'grid') ? v : ''; } catch(e){ return ''; }
+}
 
 /* ================= weather ================= */
 function wxQuery(lat, lon){
@@ -1534,8 +1592,10 @@ function afterPhoto(imageUrl){
   if (imageUrl) { S.schedImg = imageUrl; store.set('tbm.schedimg', imageUrl); }
   renderSchedule();
   renderSchedStatus('📷 공정표 사진을 보관했습니다. (사진 글자를 자동으로 읽지는 못해요)<br>' +
-    '<b>오늘 날짜 칸의 작업</b>을 아래 <b>오늘 공정 직접 고르기</b>에서 눌러 주세요.', 'ok');
-  var g = $('#procGrid');
+    '<b>오늘 날짜 칸의 작업</b>을 아래 <b>간편 공종 메뉴</b>에서 눌러 주세요.', 'ok');
+  /* 사진을 올리면 다음 순서인 공종 메뉴를 바로 펼칩니다 */
+  setPickMode('grid');
+  var g = $('#procGridPanel');
   if (g) g.scrollIntoView({behavior: 'smooth', block: 'center'});
 }
 
@@ -1661,8 +1721,11 @@ function renderChecklist(){
   var total = all.items.length;
   var done = all.items.filter(function(it){ return st.checked.indexOf(it.id) >= 0; }).length;
   var pct = total ? Math.round(done / total * 100) : 0;
+  var allDone = !!(total && done === total);
   var html = '<div class="sec" style="margin-top:22px"><span class="num" style="background:var(--green);color:#fff">✓</span><h2>위험요인 확인 체크리스트</h2></div>';
   html += '<div class="card"><div class="card-h">' + esc(pk.name) + ' · 오늘 위험요인 체크</div>';
+  html += '<button class="btn btn-sm ' + (allDone ? 'btn-line' : 'btn-dark') + '" data-act="chkall" data-v="' + (allDone ? 'off' : 'on') + '" style="margin:0 0 10px">' +
+    (allDone ? '↩️ 전체 확인 해제' : '✅ 위험요인 전체 확인 완료') + '</button>';
   html += '<div class="bar"><i style="width:' + pct + '%;background:' + (done === total && total ? 'var(--green)' : 'var(--y-deep)') + '"></i></div>';
   html += '<div class="bar-lbl"><span>확인 ' + done + ' / ' + total + '</span><span>' + pct + '%</span></div>';
   if (rdoc) html += '<div class="mini-list" style="margin:0 0 8px">📄 ' + esc(rdoc.fname) + ' 에서 읽은 위험요인 <b>' + rdoc.items.length + '건</b></div>';
@@ -1697,6 +1760,21 @@ function toggleCheck(id){
   if (i >= 0) st.checked.splice(i, 1); else st.checked.push(id);
   store.set(checkKey(p, t), st);
   renderChecklist(); renderDoc();
+}
+/* 위험요인 전체 확인 완료 / 해제 */
+function toggleAllChecks(on){
+  var p = currentProcess(); if (!p) return;
+  var t = todayKey();
+  var all = allCheckItems(p, t);
+  var st = loadCheck(p, t);
+  if (on){
+    st.checked = all.items.map(function(it){ return it.id; });
+  } else {
+    st.checked = [];
+  }
+  store.set(checkKey(p, t), st);
+  renderChecklist(); renderDoc(); renderRank();
+  toast(on ? '위험요인 ' + all.items.length + '개를 모두 확인 완료로 표시했습니다' : '전체 확인을 해제했습니다', on ? 'ok' : null);
 }
 function addCheckSheet(){
   var p = currentProcess(); if (!p) return;
@@ -2588,7 +2666,7 @@ function renderQuiz(){
   if (!box) return;
   var plist = todayProcesses();
   if (!plist.length){
-    box.innerHTML = '<div class="card"><div class="card-h">🧠 오늘 공정 안전퀴즈</div>' +
+    box.innerHTML = '<div class="card"><div class="card-h">🧠 근로자 참여 확인 · 안전 퀴즈</div>' +
       '<div class="empty">먼저 <b>2 공정</b>에서 오늘 공정을 골라 주세요.<br>공정에 딱 맞는 안전퀴즈 3문제가 나옵니다.</div>' +
       '<button class="btn btn-sm" data-act="go2">2 공정에서 공정 고르기</button></div>';
     return;
@@ -2597,7 +2675,7 @@ function renderQuiz(){
   var qc = quizCounts();
   var total = qc.total, correct = qc.correct;
   var pct = total ? Math.round(correct / total * 100) : 0;
-  var html = '<div class="card"><div class="card-h">🧠 오늘 공정 안전퀴즈 · 정답 1개당 +10점</div>';
+  var html = '<div class="card"><div class="card-h">🧠 근로자 참여 확인 · 안전 퀴즈 · 정답 1개당 +10점</div>';
   var qn = 0;                                  // 문제 번호(Q1, Q2, Q3 …)는 공정이 바뀌어도 이어진다
   html += '<div class="bar"><i style="width:' + pct + '%;background:var(--green)"></i></div>';
   html += '<div class="bar-lbl"><span>정답 ' + correct + ' / ' + total + '</span><span>' + pct + '%</span></div>';
@@ -3122,7 +3200,7 @@ function hhmm(d){ return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 
 /* ---- 서류 편집 ---- */
 var docSaveTimer = null;
-/* 서류 한 칸을 고칩니다. 서류 편집(3 서명)과 1 날씨 탭 현장명이 같은 값을 봅니다. */
+/* 서류 한 칸을 고칩니다. 서류 편집(3 근로자 참여 확인)과 1 날씨 탭 현장명이 같은 값을 봅니다. */
 function setDocField(k, v){
   if (!S.doc || typeof S.doc !== 'object') S.doc = {};
   S.doc[k] = v;
@@ -4519,7 +4597,12 @@ document.addEventListener('click', function(e){
     if (sb) { sb.scrollIntoView({behavior:'smooth', block:'start'}); sb.classList.add('pulse'); setTimeout(function(){ sb.classList.remove('pulse'); }, 3000); }
     return;
   }
-  if (act === 'go2'){ showTab(2); return; }
+  if (act === 'go2'){ showTab(2, true); return; }
+  if (act === 'go3'){ showTab(3, true); return; }
+  if (act === 'go4'){ showTab(4, true); return; }
+  if (act === 'pickmode'){ setPickMode(t.getAttribute('data-v'), true); return; }
+  if (act === 'chkall'){ toggleAllChecks(t.getAttribute('data-v') !== 'off'); return; }
+  if (act === 'clearname'){ clearSignName(); return; }
   if (act === 'criteria'){ criteriaSheet(); return; }
   if (act === 'addchk'){ addCheckSheet(); return; }
   if (act === 'addreg'){ regEditSheet(null); return; }
@@ -5659,6 +5742,7 @@ function bindInputs(){
     cs.addEventListener('search', function(){ renderCities(); });
   }
   var sn = $('#signName'), st = $('#signTeam');
+  var nameSaveT = null;
   if (sn){
     sn.value = S.name || '';
     sn.addEventListener('change', function(){
@@ -5669,11 +5753,33 @@ function bindInputs(){
       store.set('tbm.quiz.' + todayKey(), qst);
       renderQuiz(); renderRank(); renderDoc();
     });
+    /* 글자를 칠 때마다 바로 기억해 두면, 화면을 내리거나 새로고침해도 남습니다 */
+    sn.addEventListener('input', function(){
+      S.name = sn.value.trim();
+      clearTimeout(nameSaveT);
+      nameSaveT = setTimeout(function(){ store.set('tbm.name', S.name); }, 250);
+    });
   }
   if (st){
     st.value = S.team || '';
     st.addEventListener('change', function(){ S.team = st.value.trim(); store.set('tbm.team', S.team); });
+    st.addEventListener('input', function(){
+      S.team = st.value.trim();
+      clearTimeout(nameSaveT);
+      nameSaveT = setTimeout(function(){ store.set('tbm.team', S.team); }, 250);
+    });
   }
+}
+
+/* 다른 사람과 폰을 같이 쓸 때 이름·소속을 한 번에 비웁니다 */
+function clearSignName(){
+  var n = $('#signName'), tm = $('#signTeam');
+  if (n) n.value = '';
+  if (tm) tm.value = '';
+  S.name = ''; S.team = '';
+  try { localStorage.removeItem('tbm.name'); localStorage.removeItem('tbm.team'); } catch(e){}
+  renderRank();
+  toast('이름 · 소속을 지웠습니다. 다음 사람이 적어 주세요');
 }
 
 function boot(){
@@ -5702,6 +5808,7 @@ function boot(){
   renderDoc();
   renderSchedule();
   renderProcGrid();
+  setPickMode(savedPickMode(), false);
   renderProcTop();
   renderChecklist();
   renderRisk();
