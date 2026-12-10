@@ -280,6 +280,17 @@ nav.tabs button.active{color:var(--fg);box-shadow:inset 0 4px 0 var(--y)}
   body.printing #printArea .doc table.doc-t{page-break-inside:auto}
   body.printing #printArea .doc tr{page-break-inside:avoid}
 }
+
+  /* 문서 스캔 자르기 */
+  #scanBox #scanCropBox{position:absolute;border:2px solid #ff6a2b;box-shadow:0 0 0 9999px rgba(0,0,0,.45);pointer-events:none;z-index:2}
+  #scanBox .sc-h, #scanBox .sc-v{position:absolute;z-index:3;touch-action:none;cursor:crosshair}
+  #scanBox .sc-h{left:0;right:0;height:36px;transform:translateY(-50%)}
+  #scanBox .sc-v{top:0;bottom:0;width:36px;transform:translateX(-50%)}
+  #scanBox .sc-h::after, #scanBox .sc-v::after{content:'';position:absolute;background:#ff6a2b;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+  #scanBox .sc-h::after{left:4%;right:4%;top:50%;height:3px;margin-top:-1.5px;border-radius:2px}
+  #scanBox .sc-v::after{top:4%;bottom:4%;left:50%;width:3px;margin-left:-1.5px;border-radius:2px}
+  #scanBox .sc-h::before{content:'⇕';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:15px;color:#fff;background:#ff6a2b;border-radius:50%;width:24px;height:24px;line-height:24px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+  #scanBox .sc-v::before{content:'⇔';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:15px;color:#fff;background:#ff6a2b;border-radius:50%;width:24px;height:24px;line-height:24px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 </style>
 </head>
 <body>
@@ -1784,11 +1795,10 @@ function handleRiskFile(file){
   var img = isImageFile(file);
   riskStatus('⏳ <b>' + esc(file.name || '위험성평가표') + '</b> 읽는 중...' + (img ? '<br>사진 글자를 인식하는 중입니다(몇 초 걸립니다).' : ''), 'warn');
 
+  if (img){ openScan(file); return; }   /* 사진은 문서 스캔(자르기·보정) 화면을 거칩니다 */
+
   if (MINI){
-    if (img){
-      prepOcrBlob(file).then(function(blob){ uploadRisk(blob, 'risk_photo.jpg'); })
-        .catch(function(){ riskAlert('사진을 처리하지 못했습니다. 다시 찍어 주세요.'); });
-    } else if (file.size > UPLOAD_CAP){
+    if (file.size > UPLOAD_CAP){
       riskAlert('파일이 커서(' + Math.round(file.size / 1024) + 'KB) 미니앱으로 올릴 수 없습니다(최대 170KB).<br>' +
         '한글에서 <b>PDF로 저장</b>하거나 표 부분만 사진으로 찍어 주세요.', 'warn');
     } else {
@@ -1798,7 +1808,6 @@ function handleRiskFile(file){
   }
 
   /* 웹(브라우저) — 서버 없이 이 기기에서 읽습니다 */
-  if (img) return browserRiskOcr(file);
   if (ext === '.hwpx') return clientRiskHwpx(file);
   if (ext === '.pdf') return browserRiskPdf(file);
   riskAlert('한글(HWP) 파일은 <b>피클 미니앱</b>에서 열면 자동으로 읽힙니다.<br>PDF·HWPX·사진으로 올려 주세요.', 'warn');
@@ -1850,17 +1859,64 @@ function prepOcrBlob(file){
   });
 }
 
-/* 미니앱: 서버가 읽습니다 */
-function uploadRisk(blob, name){
+/* 미니앱: 서버가 읽습니다 (용량·시간·서버오류를 구분해 안내) */
+var riskUploadTried = false;
+function uploadRisk(blob, name, retried){
   var p = currentProcess();
   var fd = new FormData();
-  fd.append('file', blob, name || 'risk');
+  fd.append('file', blob, name || 'risk_scan.jpg');
   fd.append('process', p || '');
   fd.append('processName', p ? packOf(p).name : '');
-  fetch('api/parse-risk', {method: 'POST', body: fd})
-    .then(function(r){ return r.json(); })
-    .then(function(j){ afterRiskParse(j, name); })
-    .catch(function(){ riskAlert('인식 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.'); });
+  var ctl = null, timer = null;
+  try {
+    if (window.AbortController){ ctl = new AbortController(); }
+  } catch(e){}
+  if (ctl) timer = setTimeout(function(){ try { ctl.abort(); } catch(e){} }, 13000);
+  riskStatus('⏳ 표를 읽는 중... (몇 초 걸립니다)', 'warn');
+  var opts = {method: 'POST', body: fd};
+  if (ctl) opts.signal = ctl.signal;
+  fetch('api/parse-risk', opts).then(function(r){
+    if (timer) clearTimeout(timer);
+    return r.text().then(function(txt){
+      var j = null;
+      try { j = JSON.parse(txt); } catch(e){}
+      if (j && typeof j === 'object') return j;
+      if (r.status === 413) throw new Error('too-large');
+      if (r.status === 404 || r.status === 0) throw new Error('no-server');
+      throw new Error('bad-answer');
+    });
+  }).then(function(j){
+    if (j && j.ok === false && j.code === 'no_file'){
+      throw new Error('too-large');
+    }
+    afterRiskParse(j, name);
+  }).catch(function(err){
+    if (timer) clearTimeout(timer);
+    var m = (err && err.message) || '';
+    var aborted = (err && (err.name === 'AbortError' || m.indexOf('abort') >= 0));
+    // 한 번은 더 작게 만들어 재시도합니다 (아이폰 실사진이 큰 경우)
+    if (!retried && lastScanCanvas && (m === 'too-large' || aborted || m === 'bad-answer' || m === 'server')){
+      riskStatus('⏳ 사진을 조금 줄여 다시 보내는 중...', 'warn');
+      canvasUnder(lastScanCanvas, 70 * 1024).then(function(r){
+        if (r && r.blob) uploadRisk(r.blob, name || 'risk_scan.jpg', true);
+        else throw new Error('shrink');
+      }).catch(function(){ showUploadError(m, aborted); });
+      return;
+    }
+    showUploadError(m, aborted);
+  });
+}
+
+function showUploadError(m, aborted){
+  if (m === 'too-large'){
+    riskAlert('사진이 커서 서버가 받지 못했습니다.<br>스캔 화면에서 <b>표 부분만 남기고 잘라</b> 다시 시도해 주세요.', 'err');
+  } else if (aborted){
+    riskAlert('서버가 제때 답하지 못했습니다(시간 초과).<br>잠시 뒤 다시 시도하거나, 표 부분만 잘라 올려 주세요.', 'err');
+  } else if (m === 'no-server' || m === 'bad-answer'){
+    riskAlert('인식 서버에 연결하지 못했습니다.<br>인터넷 연결을 확인하고 다시 시도해 주세요. 계속 안 되면 PDF·한글 파일로 올려 주세요.', 'err');
+  } else {
+    riskAlert('사진을 읽지 못했습니다.<br>밝은 곳에서 표가 크게 차도록 다시 찍어 주세요.', 'err');
+  }
 }
 
 /* 웹: 브라우저 OCR (Tesseract.js kor+eng) */
@@ -1871,20 +1927,6 @@ function loadScript(src){
     s.onload = function(){ resolve(); };
     s.onerror = function(){ reject(new Error('cdn')); };
     document.head.appendChild(s);
-  });
-}
-
-function loadImageFromFile(file){
-  return new Promise(function(resolve, reject){
-    var fr = new FileReader();
-    fr.onload = function(){
-      var img = new Image();
-      img.onload = function(){ resolve(img); };
-      img.onerror = function(){ reject(new Error('img')); };
-      img.src = fr.result;
-    };
-    fr.onerror = function(){ reject(new Error('read')); };
-    fr.readAsDataURL(file);
   });
 }
 
@@ -1938,12 +1980,17 @@ function prepOcrCanvas(im, targetW){
 }
 
 function browserRiskOcr(file){
-  var canvas = null;
+  loadImageFromFile(file).then(function(im){
+    var cv = prepOcrCanvas(im, 1700);
+    browserRiskOcrCanvas(cv);
+  }).catch(function(){
+    riskAlert('사진을 열지 못했습니다. 다시 찍어 주세요.', 'err');
+  });
+}
+
+/* 웹: 이미 보정된 스캔 캔버스를 Tesseract.js 로 읽습니다 */
+function browserRiskOcrCanvas(canvas){
   loadScript(RISK_CDN_TESS).then(function(){
-    riskStatus('⏳ 사진을 선명하게 보정하는 중…', 'warn');
-    return loadImageFromFile(file);
-  }).then(function(im){
-    canvas = prepOcrCanvas(im, 2000);
     riskStatus('⏳ 사진 글자를 인식하는 중입니다… (처음에는 인식 엔진을 내려받아 10~20초 걸립니다)', 'warn');
     return Tesseract.createWorker('kor+eng');
   }).then(function(worker){
@@ -1970,8 +2017,8 @@ function browserRiskOcr(file){
       riskAlert('사진에서 글자를 거의 읽지 못했습니다.<br>밝은 곳에서 표가 화면에 크게 차도록 다시 찍거나, PDF·한글 파일로 올려 주세요.', 'err');
       return;
     }
-    if (r.conf < 50 || han < 15){
-      riskAlert('사진이 너무 흐려 글자를 제대로 읽지 못했습니다.<br>밝은 곳에서 표가 크게 차도록 다시 찍어 주세요.', 'err');
+    if (r.conf < 45 || han < 12){
+      riskAlert('사진이 흐려 글자를 제대로 읽지 못했습니다.<br>표 부분만 잘라 다시 올려 주세요.', 'err');
       return;
     }
     var strict = (r.conf < 70 || han < 40);
@@ -1983,9 +2030,9 @@ function browserRiskOcr(file){
     afterRiskParse({
       ok: true, kind: 'image', items: items, count: items.length,
       ocr: {conf: Math.round(r.conf), hangul: han},
-      process: {detected: null, matched: false},
+      process: {detected: null, matched: false, workName: ''},
       warnings: (strict ? [{code: 'low_confidence', message: '사진이 흐려 일부 글자가 정확하지 않을 수 있습니다. 아래 내용을 확인해 주세요.'}] : [])
-    }, file.name || '위험성평가표 사진');
+    }, '위험성평가표 사진');
   }).catch(function(){
     riskAlert('브라우저에서 사진 인식을 시작하지 못했습니다(인터넷 연결을 확인해 주세요).<br>' +
       '<b>피클 미니앱</b>에서 열면 서버가 인식합니다.', 'err');
@@ -2741,13 +2788,556 @@ function renderDoc(){
     '<button class="btn btn-sm btn-line" data-act="docedit" style="margin:0 0 4px">' + (S.docOpen ? '✏️ 편집 닫기' : '✏️ 안전서류 편집 (다운로드 전)') + '</button>' +
     '<div id="docEdit">' + (S.docOpen ? docEditHtml() : '') + '</div>' +
     '<div class="doc" id="docPrev">' + docBody() + '</div>' +
-    '<button class="btn btn-primary btn-xl" data-act="pdf" style="margin-top:14px">📥 PDF로 저장 (TBM_안전서류_' + todayKey() + '.pdf)</button>' +
+    '<button class="btn btn-primary btn-xl" data-act="pdf" style="margin-top:14px">📥 PDF로 저장</button>' +
+    '<button class="btn btn-line btn-xl" data-act="saveimg" style="margin-top:8px">🖼️ 이미지로 저장</button>' +
     '<button class="btn btn-kakao" data-act="copy" style="margin-top:8px">💬 카톡 오픈채팅방 공유</button>' +
-    '<button class="btn btn-sm btn-line" data-act="printdoc" style="margin-top:8px">🖨 인쇄 화면으로 저장 (PDF)</button>' +
-    '<button class="btn btn-sm btn-line" data-act="savedochtml" style="margin-top:8px">💾 HTML 파일로도 저장</button>' +
-    '<p class="hint">PDF는 한글 폰트가 박힌 진짜 PDF 파일로 만들어집니다. 인쇄 화면은 브라우저에서 PDF로 저장할 때 쓰세요.</p>' +
+    '<p class="hint">PDF·이미지는 저장 화면이 열리면 <b>공유하기</b> 또는 <b>파일로 저장</b>을 눌러 주세요. 아이폰에서는 공유 시트에서 「파일에 저장」·「사진에 저장」을 고르면 됩니다.</p>' +
     '</div>';
   bindDocEdit();
+}
+
+/* ================= 문서 스캔 보정 (사진 → 흑백 스캔) ================= */
+var scanState = null;
+var lastScanCanvas = null;
+
+function loadImageFromFile(file){
+  return new Promise(function(resolve, reject){
+    var fr = new FileReader();
+    fr.onload = function(){
+      var img = new Image();
+      img.onload = function(){ resolve(img); };
+      img.onerror = function(){ reject(new Error('img')); };
+      img.src = fr.result;
+    };
+    fr.onerror = function(){ reject(new Error('read')); };
+    fr.readAsDataURL(file);
+  });
+}
+
+/* 회전만 적용한 원본 캔버스 */
+function scanBase(im, rot){
+  var maxD = 2400;
+  var w = im.width, h = im.height;
+  var sc = Math.min(1, maxD / Math.max(w, h));
+  var bw = Math.round(w * sc), bh = Math.round(h * sc);
+  var swap = (rot % 180) !== 0;
+  var cv = document.createElement('canvas');
+  cv.width = swap ? bh : bw;
+  cv.height = swap ? bw : bh;
+  var x = cv.getContext('2d');
+  x.save();
+  x.translate(cv.width / 2, cv.height / 2);
+  x.rotate(rot * Math.PI / 180);
+  x.drawImage(im, -bw / 2, -bh / 2, bw, bh);
+  x.restore();
+  return cv;
+}
+
+/* 사진 가장자리의 새까만 배경만 잘라 냅니다 (종이·표는 건드리지 않음) */
+function autoPaperRect(im){
+  try {
+    var w = 120, h = Math.max(40, Math.round(im.height * w / im.width));
+    var cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    var x = cv.getContext('2d');
+    x.drawImage(im, 0, 0, w, h);
+    var d = x.getImageData(0, 0, w, h).data;
+    var gray = new Uint8Array(w * h), i, j;
+    for (i = 0, j = 0; i < d.length; i += 4, j++){
+      gray[j] = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) | 0;
+    }
+    var rows = new Float32Array(h), cols = new Float32Array(w);
+    for (var y = 0; y < h; y++){
+      var rs = 0;
+      for (var xx = 0; xx < w; xx++){ rs += gray[y * w + xx]; cols[xx] += gray[y * w + xx]; }
+      rows[y] = rs / w;
+    }
+    for (var x2 = 0; x2 < w; x2++) cols[x2] /= h;
+    var dark = 52;             /* 새까만 배경 기준 */
+    var t = 0, b = h - 1, l = 0, r = w - 1;
+    while (t < b && rows[t] < dark) t++;
+    while (b > t && rows[b] < dark) b--;
+    while (l < r && cols[l] < dark) l++;
+    while (r > l && cols[r] < dark) r--;
+    var rect = {t: t / h, b: (b + 1) / h, l: l / w, r: (r + 1) / w};
+    if (rect.b - rect.t < 0.4 || rect.r - rect.l < 0.4) return null;
+    if (rect.t < 0.01 && rect.b > 0.99 && rect.l < 0.01 && rect.r > 0.99) return null;
+    return rect;
+  } catch(e){ return null; }
+}
+
+function openScan(file){
+  riskStatus('⏳ 사진 준비 중...', 'warn');
+  loadImageFromFile(file).then(function(im){
+    scanState = {img: im, rot: 0, mode: 'scan', crop: {l: 0, t: 0, r: 1, b: 1}};
+    var auto = autoPaperRect(im);
+    if (auto) scanState.crop = auto;
+    drawScanSheet();
+  }).catch(function(){
+    riskAlert('사진을 열지 못했습니다.<br>다시 찍거나 PDF·한글 파일로 올려 주세요.', 'err');
+  });
+}
+
+function drawScanSheet(){
+  var body = '' +
+    '<p class="hint" style="margin:0 0 8px">표가 화면에 꽉 차게 찍혔다면 <b>네 모서리 선</b>을 끌어 표 부분만 남기세요. 그림자가 있어도 보정해서 읽습니다.</p>' +
+    '<div id="scanBox" style="position:relative;width:100%;border-radius:12px;overflow:hidden;background:#111">' +
+      '<canvas id="scanCv" style="display:block;width:100%;height:auto"></canvas>' +
+      '<div id="scanCropBox"></div>' +
+      '<div class="sc-h" data-edge="t"></div><div class="sc-h" data-edge="b"></div>' +
+      '<div class="sc-v" data-edge="l"></div><div class="sc-v" data-edge="r"></div>' +
+    '</div>' +
+    '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">' +
+      '<button class="btn btn-sm btn-line" data-scan="rot">↻ 90° 회전</button>' +
+      '<button class="btn btn-sm btn-line" data-scan="auto">자동 맞추기</button>' +
+      '<button class="btn btn-sm btn-line" data-scan="all">전체</button>' +
+      '<button class="btn btn-sm btn-line" data-scan="mode">' + (scanState && scanState.mode === 'scan' ? '원본 색으로 보기' : '흑백 스캔으로 보기') + '</button>' +
+    '</div>' +
+    '<button class="btn btn-primary btn-xl" data-scan="go" style="margin-top:12px">🔍 이 스캔으로 글자 인식</button>' +
+    '<button class="btn btn-sm btn-line" data-scan="retake" style="margin-top:8px">다시 찍기 / 다른 사진</button>' +
+    '<input type="file" id="scanRetake" accept="image/*" style="display:none">';
+  var w = openSheet('문서 스캔', body);
+  $$('[data-scan]', w).forEach(function(b){
+    b.addEventListener('click', function(){ scanAction(b.getAttribute('data-scan')); });
+  });
+  var rt = $('#scanRetake', w);
+  rt.addEventListener('change', function(){
+    if (rt.files && rt.files[0]){ closeSheet(); openScan(rt.files[0]); }
+  });
+  bindScanDrag(w);
+  renderScanPreview();
+}
+
+function bindScanDrag(w){
+  var cv = $('#scanCv', w);
+  if (!cv) return;
+  var drag = null;
+  function normFromEvent(e){
+    var r = cv.getBoundingClientRect();
+    var px = (e.touches ? e.touches[0].clientX : e.clientX);
+    var py = (e.touches ? e.touches[0].clientY : e.clientY);
+    return {x: Math.min(1, Math.max(0, (px - r.left) / r.width)),
+            y: Math.min(1, Math.max(0, (py - r.top) / r.height))};
+  }
+  $$('.sc-h,.sc-v', w).forEach(function(h){
+    var edge = h.getAttribute('data-edge');
+    function start(e){
+      e.preventDefault();
+      drag = edge;
+      document.addEventListener('pointermove', move);
+      document.addEventListener('pointerup', end);
+    }
+    function move(e){
+      if (!drag) return;
+      var p = normFromEvent(e);
+      var c = scanState.crop;
+      if (drag === 't') c.t = Math.min(c.b - 0.08, Math.max(0, p.y));
+      if (drag === 'b') c.b = Math.max(c.t + 0.08, Math.min(1, p.y));
+      if (drag === 'l') c.l = Math.min(c.r - 0.08, Math.max(0, p.x));
+      if (drag === 'r') c.r = Math.max(c.l + 0.08, Math.min(1, p.x));
+      renderScanPreview();
+    }
+    function end(){
+      drag = null;
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', end);
+    }
+    h.addEventListener('pointerdown', start);
+  });
+}
+
+function scanAction(a){
+  if (!scanState) return;
+  if (a === 'rot'){ scanState.rot = (scanState.rot + 90) % 360; scanState.crop = {l: 0, t: 0, r: 1, b: 1};
+    var auto = autoPaperRect(scanState.img); if (auto) scanState.crop = auto; renderScanPreview(); return; }
+  if (a === 'auto'){ var a2 = autoPaperRect(scanState.img); scanState.crop = a2 || {l: 0, t: 0, r: 1, b: 1}; renderScanPreview(); return; }
+  if (a === 'all'){ scanState.crop = {l: 0, t: 0, r: 1, b: 1}; renderScanPreview(); return; }
+  if (a === 'mode'){ scanState.mode = scanState.mode === 'scan' ? 'color' : 'scan';
+    var b = $('[data-scan="mode"]'); if (b) b.textContent = scanState.mode === 'scan' ? '원본 색으로 보기' : '흑백 스캔으로 보기';
+    renderScanPreview(); return; }
+  if (a === 'retake'){ var rt = $('#scanRetake'); if (rt) rt.click(); return; }
+  if (a === 'go'){ scanGo(); return; }
+}
+
+/* 자른 영역을 흑백 스캔으로 (조도 평탄화 → 대비 → 적응형 이진화) */
+function scanCrop(limitW){
+  var base = scanBase(scanState.img, scanState.rot);
+  var c = scanState.crop;
+  var sx = Math.round(c.l * base.width), sy = Math.round(c.t * base.height);
+  var sw = Math.max(8, Math.round((c.r - c.l) * base.width));
+  var sh = Math.max(8, Math.round((c.b - c.t) * base.height));
+  var targetW = Math.min(sw, limitW || 1600);
+  var sc = targetW / sw;
+  var out = document.createElement('canvas');
+  out.width = Math.max(8, Math.round(sw * sc));
+  out.height = Math.max(8, Math.round(sh * sc));
+  var x = out.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, out.width, out.height);
+  try { x.imageSmoothingQuality = 'high'; } catch(e){}
+  x.drawImage(base, sx, sy, sw, sh, 0, 0, out.width, out.height);
+  return out;
+}
+
+function scanProcess(cv, binary){
+  if (binary === undefined) binary = true;
+  var w = cv.width, h = cv.height;
+  var ctx = cv.getContext('2d');
+  var im = ctx.getImageData(0, 0, w, h), d = im.data;
+  var g = new Float32Array(w * h), i, j;
+  for (i = 0, j = 0; i < d.length; i += 4, j++) g[j] = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+  // 배경 밝기(크게 흐린 그림) → 나누어 그늘·조명 제거
+  var bs = 16, bw2 = Math.max(1, Math.ceil(w / bs)), bh2 = Math.max(1, Math.ceil(h / bs));
+  var small = new Float32Array(bw2 * bh2), cnt = new Float32Array(bw2 * bh2);
+  for (var y = 0; y < h; y++){
+    var sy = (y / bs) | 0;
+    for (var xx = 0; xx < w; xx++){
+      var si = sy * bw2 + ((xx / bs) | 0);
+      small[si] += g[y * w + xx]; cnt[si]++;
+    }
+  }
+  for (var k = 0; k < small.length; k++) small[k] /= (cnt[k] || 1);
+  var out = new Float32Array(w * h);
+  for (var y2 = 0; y2 < h; y2++){
+    var fy = y2 / bs - 0.5, y0 = Math.floor(fy), ty = fy - y0;
+    if (y0 < 0){ y0 = 0; ty = 0; }
+    var y1 = Math.min(bh2 - 1, y0 + 1);
+    for (var x2 = 0; x2 < w; x2++){
+      var fx = x2 / bs - 0.5, x0 = Math.floor(fx), tx = fx - x0;
+      if (x0 < 0){ x0 = 0; tx = 0; }
+      var x1 = Math.min(bw2 - 1, x0 + 1);
+      var s00 = small[y0 * bw2 + x0], s10 = small[y0 * bw2 + x1];
+      var s01 = small[y1 * bw2 + x0], s11 = small[y1 * bw2 + x1];
+      var bg = (s00 * (1 - tx) + s10 * tx) * (1 - ty) + (s01 * (1 - tx) + s11 * tx) * ty;
+      var v = g[y2 * w + x2] * 255 / Math.max(bg, 26);
+      out[y2 * w + x2] = v > 255 ? 255 : v;
+    }
+  }
+  // 적분 이미지로 국소 평균 → 적응형 이진화
+  var W = w + 1;
+  var I = new Float64Array(W * (h + 1));
+  for (var y3 = 0; y3 < h; y3++){
+    var rs = 0;
+    for (var x3 = 0; x3 < w; x3++){
+      rs += out[y3 * w + x3];
+      I[(y3 + 1) * W + x3 + 1] = I[y3 * W + x3 + 1] + rs;
+    }
+  }
+  var rad = Math.max(7, Math.round(w / 55));
+  var od = im.data;
+  for (var y4 = 0; y4 < h; y4++){
+    var yA = Math.max(0, y4 - rad), yB = Math.min(h - 1, y4 + rad);
+    for (var x4 = 0; x4 < w; x4++){
+      var xA = Math.max(0, x4 - rad), xB = Math.min(w - 1, x4 + rad);
+      var area = (yB - yA + 1) * (xB - xA + 1);
+      var sum = I[(yB + 1) * W + xB + 1] - I[yA * W + xB + 1] - I[(yB + 1) * W + xA] + I[yA * W + xA];
+      var mean = sum / area;
+      var v2 = out[y4 * w + x4];
+      var val = binary ? ((v2 < mean * 0.93 - 5) ? 0 : 255) : v2;
+      var q = (y4 * w + x4) * 4;
+      od[q] = od[q + 1] = od[q + 2] = val; od[q + 3] = 255;
+    }
+  }
+  ctx.putImageData(im, 0, 0);
+  return cv;
+}
+
+function renderScanPreview(){
+  if (!scanState) return;
+  var cv = $('#scanCv');
+  if (!cv) return;
+  var base = scanBase(scanState.img, scanState.rot);
+  var targetW = Math.min(base.width, 1000);
+  var sc = targetW / base.width;
+  cv.width = Math.max(8, Math.round(base.width * sc));
+  cv.height = Math.max(8, Math.round(base.height * sc));
+  var x = cv.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
+  try { x.imageSmoothingQuality = 'high'; } catch(e){}
+  x.drawImage(base, 0, 0, cv.width, cv.height);
+  if (scanState.mode === 'scan'){
+    try { scanProcess(cv, true); } catch(e){}
+  }
+  var c = scanState.crop, box = $('#scanBox');
+  if (!box) return;
+  var cb = $('#scanCropBox', box);
+  if (cb){
+    cb.style.left = (c.l * 100) + '%';
+    cb.style.top = (c.t * 100) + '%';
+    cb.style.width = ((c.r - c.l) * 100) + '%';
+    cb.style.height = ((c.b - c.t) * 100) + '%';
+  }
+  var hs = $$('.sc-h', box), vs = $$('.sc-v', box);
+  if (hs[0]) hs[0].style.top = (c.t * 100) + '%';
+  if (hs[1]) hs[1].style.top = (c.b * 100) + '%';
+  if (vs[0]) vs[0].style.left = (c.l * 100) + '%';
+  if (vs[1]) vs[1].style.left = (c.r * 100) + '%';
+}
+
+/* 캔버스 → 120KB 아래 덩어리 (흑백은 PNG가 또렷하고 작습니다) */
+function canvasUnder(cv, maxBytes, opt){
+  opt = opt || {};
+  return new Promise(function(resolve, reject){
+    if (!cv) return reject(new Error('no-canvas'));
+    var limit = maxBytes || 120 * 1024;
+    var tries = [];
+    if (opt.png !== false){
+      [1, 0.85, 0.72, 0.6, 0.5].forEach(function(sc){ tries.push({type: 'image/png', s: sc}); });
+    }
+    [[1, 0.82], [0.9, 0.7], [0.75, 0.55], [0.6, 0.45]].forEach(function(p){
+      tries.push({type: 'image/jpeg', s: p[0], q: p[1]});
+    });
+    var best = null, bestCv = null, idx = 0;
+    function next(){
+      if (idx >= tries.length) return resolve({blob: best, canvas: bestCv});
+      var t = tries[idx++];
+      var use = cv;
+      if (t.s < 0.999){
+        use = document.createElement('canvas');
+        use.width = Math.max(8, Math.round(cv.width * t.s));
+        use.height = Math.max(8, Math.round(cv.height * t.s));
+        var c = use.getContext('2d');
+        c.fillStyle = '#fff'; c.fillRect(0, 0, use.width, use.height);
+        try { c.imageSmoothingQuality = 'high'; } catch(e){}
+        c.drawImage(cv, 0, 0, use.width, use.height);
+      }
+      use.toBlob(function(b){
+        if (b && (!best || b.size < best.size)){ best = b; bestCv = use; }
+        if (b && b.size <= limit) return resolve({blob: b, canvas: use});
+        next();
+      }, t.type, t.q || 0.9);
+    }
+    next();
+  });
+}
+
+function scanGo(){
+  if (!scanState) return;
+  riskStatus('⏳ 스캔을 만드는 중...', 'warn');
+  var send = scanCrop(1500);
+  if (scanState.mode === 'scan'){
+    // 화면에 보이는 그대로(흑백 스캔)를 보냅니다 — PNG는 글자가 뭉개지지 않습니다
+    try { scanProcess(send, true); } catch(e){}
+  }
+  lastScanCanvas = send;
+  closeSheet();
+  var work = canvasUnder(send, 165 * 1024, {png: scanState.mode === 'scan'}).then(function(r){
+    return r.blob;
+  });
+  work.then(function(blob){
+    if (!blob) throw new Error('blob');
+    if (MINI){
+      riskStatus('⏳ 표를 읽는 중... (몇 초 걸립니다)', 'warn');
+      uploadRisk(blob, 'risk_scan.jpg');
+    } else {
+      browserRiskOcrCanvas(send);
+    }
+  }).catch(function(){
+    riskAlert('스캔 이미지를 만들지 못했습니다.<br>다른 사진으로 다시 시도해 주세요.', 'err');
+  });
+}
+
+/* ================= 저장 (PDF · 이미지) — 아이폰에서도 확실히 ================= */
+var LIB_H2C = 'html2canvas.min.js';
+var LIB_JSPDF = 'jspdf.umd.min.js';
+var libLoaded = {};
+
+function ensureLib(which){
+  var isH = which === 'h2c';
+  if (isH && window.html2canvas) return Promise.resolve();
+  if (!isH && window.jspdf && window.jspdf.jsPDF) return Promise.resolve();
+  var src = isH ? LIB_H2C : LIB_JSPDF;
+  if (libLoaded[src]) return libLoaded[src];
+  libLoaded[src] = loadScript(src).then(function(){
+    if (isH && !window.html2canvas) throw new Error('no-html2canvas');
+    if (!isH && !(window.jspdf && window.jspdf.jsPDF)) throw new Error('no-jspdf');
+  }, function(e){
+    libLoaded[src] = null;
+    throw e;
+  });
+  return libLoaded[src];
+}
+
+function docEl(){ return $('#docPrev'); }
+
+/* 안전서류를 고해상도 그림으로 */
+function docCanvas(){
+  var el = docEl();
+  if (!el) return Promise.reject(new Error('no-doc'));
+  var wide = Math.max(el.offsetWidth || 360, 700);
+  var scale = Math.min(3, Math.max(2, 1400 / wide));
+  return ensureLib('h2c').then(function(){
+    return html2canvas(el, {
+      backgroundColor: '#ffffff', scale: scale, logging: false,
+      windowWidth: el.scrollWidth, windowHeight: el.scrollHeight
+    });
+  });
+}
+
+function canvasBlob(cv, type, q){
+  return new Promise(function(resolve, reject){
+    try {
+      if (type === 'image/jpeg') return cv.toBlob(resolve, type, q || 0.92);
+      cv.toBlob(function(b){
+        if (b && b.size > 2.6 * 1024 * 1024){ cv.toBlob(resolve, 'image/jpeg', 0.92); }
+        else resolve(b);
+      }, 'image/png');
+    } catch(e){ reject(e); }
+  });
+}
+
+/* 여러 장 파일로 나눠 PDF 만들기 (웹 버전) */
+function pdfFromCanvas(cv){
+  return ensureLib('jspdf').then(function(){
+    var jsPDF = window.jspdf.jsPDF;
+    var pdf = new jsPDF({unit: 'pt', format: 'a4', orientation: 'portrait'});
+    var pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
+    var m = 18, uw = pw - m * 2, uh = ph - m * 2;
+    var imgW = uw, imgH = cv.height * imgW / cv.width;
+    if (imgH <= uh + 1){
+      pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', m, m, imgW, imgH);
+    } else {
+      var sliceH = Math.max(50, Math.floor(cv.width * uh / uw));
+      var y = 0, first = true;
+      while (y < cv.height){
+        var hpx = Math.min(sliceH, cv.height - y);
+        var c2 = document.createElement('canvas');
+        c2.width = cv.width; c2.height = hpx;
+        var x2 = c2.getContext('2d');
+        x2.fillStyle = '#fff'; x2.fillRect(0, 0, c2.width, c2.height);
+        x2.drawImage(cv, 0, y, cv.width, hpx, 0, 0, cv.width, hpx);
+        if (!first) pdf.addPage();
+        pdf.addImage(c2.toDataURL('image/jpeg', 0.92), 'JPEG', m, m, imgW, hpx * imgW / cv.width);
+        y += hpx; first = false;
+      }
+    }
+    return pdf.output('blob');
+  });
+}
+
+/* 파일 하나 — 공유 시트 · 다운로드 · 화면 저장 3단계 */
+function deliverFile(blob, name, type, opt){
+  opt = opt || {};
+  var url;
+  try { url = URL.createObjectURL(blob); } catch(e){ url = ''; }
+  var canShare = false;
+  try {
+    var f = new File([blob], name, {type: type});
+    canShare = !!(navigator.canShare && navigator.share && navigator.canShare({files: [f]}));
+  } catch(e){}
+  // ① 바로 내려받기 시도 (컴퓨터·안드로이드에서는 이걸로 끝)
+  var auto = false;
+  try {
+    var a0 = document.createElement('a');
+    a0.href = url; a0.download = name; a0.rel = 'noopener';
+    a0.style.display = 'none';
+    document.body.appendChild(a0);
+    a0.click();
+    auto = true;
+    setTimeout(function(){ if (a0.parentNode) a0.parentNode.removeChild(a0); }, 6000);
+  } catch(e){}
+  // ② 아이폰: 실제로 누를 수 있는 버튼을 띄운다 (누를 때 공유 시트가 열림)
+  var body = '';
+  if (opt.image){
+    body += '<img src="' + url + '" alt="안전서류 이미지" style="width:100%;border:1px solid #e2ded4;border-radius:10px;margin-bottom:10px">' +
+      '<p class="hint" style="margin:0 0 10px">위 그림을 <b>길게 누르면</b> 「사진에 저장」이 나옵니다.</p>';
+  }
+  if (canShare){
+    body += '<button class="btn btn-primary" data-deliver="share" style="margin-top:4px">📤 공유하기 (파일에 저장 · 카톡 · 사진에 저장)</button>';
+  }
+  body += '<a class="btn' + (canShare ? ' btn-line' : ' btn-primary') + '" href="' + url + '" download="' + esc(name) + '" ' +
+    'style="display:block;text-align:center;text-decoration:none;margin-top:8px">📥 파일로 저장' +
+    (auto ? '' : '') + '</a>';
+  if (opt.pdfUrl){
+    body += '<a class="btn btn-sm btn-line" href="' + opt.pdfUrl + '" target="_blank" rel="noopener" ' +
+      'style="display:block;text-align:center;text-decoration:none;margin-top:8px">🔗 PDF 새 창에서 열기</a>';
+  }
+  body += '<p class="hint" style="margin:10px 0 0">' + esc(name) + ' · ' + Math.round(blob.size / 1024) + 'KB' +
+    (auto ? ' · 다운로드가 시작되지 않았다면 위 버튼을 눌러 주세요.' : '') + '</p>' +
+    '<button class="btn btn-sm btn-line" data-act="closesheet" style="margin-top:8px">닫기</button>';
+  var w = openSheet(opt.title || '저장', body);
+  var sb = $('[data-deliver="share"]', w);
+  if (sb){
+    sb.addEventListener('click', function(){
+      var shared = shareFile(blob, name, type);
+      if (!shared) toast('이 화면에서는 공유창을 열 수 없습니다. 파일로 저장을 눌러 주세요.', 'warn');
+    });
+  }
+  return {url: url, shared: canShare};
+}
+
+function shareFile(blob, name, type){
+  try {
+    var f = new File([blob], name, {type: type});
+    if (navigator.canShare && navigator.canShare({files: [f]}) && navigator.share){
+      navigator.share({files: [f], title: name}).catch(function(){});
+      return true;
+    }
+  } catch(e){}
+  return false;
+}
+
+function btnBusy(sel, text){
+  var b = $(sel);
+  if (!b) return function(){};
+  var old = b.innerHTML;
+  b.disabled = true;
+  b.textContent = text;
+  return function(){ b.disabled = false; b.innerHTML = old; };
+}
+
+function savePdf(){
+  var restore = btnBusy('[data-act="pdf"]', '⏳ PDF 만드는 중...');
+  var name = 'TBM_안전서류_' + todayKey() + '.pdf';
+  var job;
+  if (MINI){
+    job = buildPdfRequest().then(function(payload){
+      var body = JSON.stringify(payload);
+      if (body.length > 175 * 1024){   // 서명 그림을 빼고 글자만
+        payload.blocks.forEach(function(b){
+          if (b.t === 'table' && b.head && b.head[3] === '서명'){
+            b.rows = b.rows.map(function(r){ return [r[0], r[1], r[2], '서명 확인']; });
+          }
+        });
+        body = JSON.stringify(payload);
+      }
+      return fetch('api/export-pdf', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: body
+      }).then(function(r){
+        if (!r.ok) throw new Error('http ' + r.status);
+        var token = r.headers.get('X-PDF-Token') || '';
+        return r.blob().then(function(blob){
+          if (!blob || blob.size < 800) throw new Error('empty');
+          deliverFile(blob, payload.filename || name, 'application/pdf',
+            {title: 'PDF 저장', pdfUrl: token ? ('api/download-pdf/' + token) : ''});
+        });
+      });
+    });
+  } else {
+    job = docCanvas().then(pdfFromCanvas).then(function(blob){
+      if (!blob || blob.size < 800) throw new Error('empty');
+      deliverFile(blob, name, 'application/pdf', {title: 'PDF 저장'});
+    });
+  }
+  return job.catch(function(e){
+    if (window.DEBUG) console.log(e);
+    // 마지막 수단: 인쇄 화면(PDF로 저장) — 화면을 띄워 두고 안내
+    toast('PDF 파일을 만들지 못해 인쇄 화면을 엽니다. 인쇄 화면에서 "PDF로 저장"을 고르세요.', 'warn');
+    printDoc();
+  }).then(restore);
+}
+
+function saveImg(){
+  var restore = btnBusy('[data-act="saveimg"]', '⏳ 이미지 만드는 중...');
+  var name = 'TBM_안전서류_' + todayKey() + '.png';
+  return docCanvas().then(function(cv){
+    return canvasBlob(cv, 'image/png').then(function(blob){
+      if (!blob || blob.size < 500) throw new Error('empty');
+      deliverFile(blob, name, 'image/png', {title: '이미지로 저장', image: true});
+    });
+  }).catch(function(e){
+    if (window.DEBUG) console.log(e);
+    toast('이미지를 만들지 못했습니다. 화면을 길게 눌러 캡처해 주세요.', 'warn');
+  }).then(restore);
 }
 
 /* ---- PDF 만들기 ---- */
@@ -2874,46 +3464,6 @@ function downloadBlob(blob, name){
     }, 8000);
     return true;
   } catch(e){ return false; }
-}
-
-function savePdf(){
-  if (!MINI){
-    toast('웹 버전은 인쇄 화면에서 PDF로 저장합니다');
-    return printDoc();
-  }
-  var btn = $('[data-act="pdf"]');
-  if (btn){ btn.disabled = true; btn.textContent = '⏳ PDF 만드는 중...'; }
-  buildPdfRequest().then(function(payload){
-    var body = JSON.stringify(payload);
-    if (body.length > 175 * 1024){
-      // 너무 크면 서명 그림을 빼고 글자만 보냅니다.
-      payload.blocks.forEach(function(b){
-        if (b.t === 'table' && b.head && b.head[3] === '서명'){
-          b.rows = b.rows.map(function(r){ return [r[0], r[1], r[2], '서명 확인']; });
-        }
-      });
-      body = JSON.stringify(payload);
-    }
-    return fetch('api/export-pdf', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: body
-    }).then(function(r){
-      if (!r.ok) throw new Error('http ' + r.status);
-      return r.blob();
-    }).then(function(blob){
-      if (!blob || blob.size < 800) throw new Error('empty');
-      if (!downloadBlob(blob, payload.filename)) throw new Error('download');
-      toast('PDF로 저장했습니다 (' + Math.round(blob.size / 1024) + 'KB)', 'ok');
-    });
-  }).catch(function(e){
-    if (DEBUG) console.log(e);
-    toast('PDF를 만들지 못해 인쇄 화면을 엽니다');
-    printDoc();
-  }).then(function(){
-    var b = $('[data-act="pdf"]');
-    if (b){ b.disabled = false; b.textContent = '📥 PDF로 저장 (TBM_안전서류_' + todayKey() + '.pdf)'; }
-  });
 }
 
 function docHtmlFile(){
@@ -3124,6 +3674,8 @@ document.addEventListener('click', function(e){
   if (act === 'go1'){ showTab(1); return; }
   if (act === 'addproc'){ addProcSheet(); return; }
   if (act === 'pdf'){ savePdf(); return; }
+  if (act === 'saveimg'){ saveImg(); return; }
+  if (act === 'closesheet'){ closeSheet(); return; }
   if (act === 'printdoc'){ printDoc(); return; }
   if (act === 'savedochtml'){ saveDocHtml(); return; }
   if (act === 'docedit'){ toggleDocEdit(); return; }
