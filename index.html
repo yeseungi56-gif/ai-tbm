@@ -4936,6 +4936,8 @@ function adoptSite(code, sc){
     if (sc.process && isProc(sc.process)){ S.process = {date: todayKey(), key: sc.process}; store.set('tbm.process', S.process); }
     if (sc.updatedAt) S.remoteUpd = sc.updatedAt;
   }
+  /* 이 폰에 남아 있던 다른 지역 날씨는 지워서, 곧 그 현장 지역 날씨를 새로 보여 줍니다 */
+  if (S.city && S.weather && !wxFresh(S.city)){ S.weather = null; store.set('tbm.weather', null); }
   SYNC.sigTs = 0; SYNC.repTs = 0; SYNC.repSeen = {}; SYNC.logSeen = {}; SYNC.base = false;
   SYNC.logs = []; SYNC.reports = [];
   renderSiteSync(); paintSync();
